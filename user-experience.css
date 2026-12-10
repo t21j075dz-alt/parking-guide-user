@@ -1,188 +1,244 @@
-/* 案内番号を主役にする利用者向け表示。
-   機能・データの判定には影響を与えず、既存テーマ変数を使用する。 */
-
-:root {
-  --radius: 0.8rem;
-  --content-width: 64rem;
-}
-
-body {
-  line-height: 1.55;
-  letter-spacing: .005em;
-}
-
-.site-header {
-  border-bottom: 1px solid var(--color-border);
-  box-shadow: 0 2px 10px rgb(13 39 72 / 4%);
-}
-.header-inner { min-height: 4.5rem; gap: .75rem; }
-.site-name { font-size: clamp(.94rem, 3.5vw, 1.1rem); letter-spacing: -.015em; }
-.parking-symbol { border-radius: .5rem; width: 2.25rem; height: 2.25rem; }
-.main-content { padding-top: 1rem; }
-.screen-heading { padding-block: .9rem .8rem; margin-bottom: 1rem; }
-.screen-heading h1 { line-height: 1.3; letter-spacing: -.03em; }
-.screen-heading > p:not(.selected-place) { color: var(--color-muted); }
-.step-label { font-size: .83rem; font-weight: 700; letter-spacing: .06em; }
-.display-button { min-height: 2.5rem; font-size: .88rem; border-radius: .6rem; }
-
-.facility-filters, .waiting-card, .voice-settings,
-.condition-fieldset, .camera-card {
-  border: 1px solid var(--color-border);
-  border-radius: 1rem;
-  background: var(--color-surface);
-  box-shadow: 0 2px 10px rgb(19 38 70 / 3%);
-}
-.facility-filters, .voice-settings, .condition-fieldset { padding: clamp(1rem, 3vw, 1.35rem); }
-.facility-list { border-top: 0; }
-.facility-row { border-radius: 1rem; }
-.facility-button {
-  min-height: 6rem;
-  border-radius: 1rem;
-  padding: 1.1rem;
-  transition: border-color .15s ease, background-color .15s ease;
-}
-.facility-action { text-align: center; }
-.facility-availability small { display: block; font-size: .74rem; margin-top: .25rem; color: var(--color-muted); }
-.facility-name { font-size: 1.08rem; line-height: 1.4; }
-.facility-meta { line-height: 1.5; }
-.facility-hours { font-size: .86rem; line-height: 1.5; }
-.choice-list { border-top: 0; }
-.choice-row { padding-inline: .7rem; border-radius: .65rem; }
-.choice-row:has(input:checked) { box-shadow: inset 0 0 0 2px var(--color-primary); }
-.primary-button, .secondary-button { min-height: 3rem; border-radius: .7rem; }
-.primary-button { letter-spacing: .01em; }
-
 /* 現在地の詳細は表示設定を開いたときのみ表示する。 */
-.research-note, .launch-note, #random-guidance-note,
-#waiting-google-maps-note { display: none !important; }
+.research-note,
+.launch-note,
+#random-guidance-note,
+#waiting-google-maps-note {
+  display: none !important;
+}
 
-#result-screen .screen-heading { margin-bottom: .65rem; }
-#result-screen .screen-heading .step-label { display: none; }
-#result-screen > .back-button { margin-bottom: .35rem; }
-#result-screen > #search-status { font-size: .9rem; margin-bottom: .7rem; }
+#result-screen .screen-heading {
+  margin-bottom: 0.65rem;
+}
+#result-screen .screen-heading .step-label {
+  display: none;
+}
+#result-screen > .back-button {
+  margin-bottom: 0.35rem;
+}
+#result-screen > #search-status {
+  font-size: 0.9rem;
+  margin-bottom: 0.7rem;
+}
 #result-screen .result-summary.guidance-hero {
   position: sticky;
-  top: .35rem;
+  top: 0.35rem;
   z-index: 8;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   align-items: center;
-  gap: .85rem 1.5rem;
+  gap: 0.85rem 1.5rem;
   margin: 0 0 1rem;
   padding: clamp(1.15rem, 4vw, 1.7rem);
   border: 2px solid var(--color-primary);
-  border-radius: 1.2rem;
+  border-radius: var(--radius);
   background: var(--color-surface);
-  box-shadow: 0 8px 27px rgb(20 57 93 / 13%);
+  box-shadow: none;
 }
-.guidance-hero > div { min-width: 0; }
+.guidance-hero > div {
+  min-width: 0;
+}
 .guidance-hero .result-label {
   color: var(--color-text);
-  margin-bottom: .25rem;
+  margin-bottom: 0.25rem;
   font-weight: 700;
-  font-size: .96rem;
+  font-size: 0.96rem;
 }
 .guidance-hero #space-number {
   font-size: clamp(3.5rem, 12vw, 6.2rem);
   line-height: 1.07;
   font-weight: 850;
   color: var(--color-primary);
-  letter-spacing: -.055em;
+  letter-spacing: -0.055em;
   overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
 }
 .guidance-hero .result-details {
   border-left: 1px solid var(--color-border);
   padding-left: 1.25rem;
-  font-size: .97rem;
+  font-size: 0.97rem;
 }
-.guidance-hero .space-description { color: var(--color-text); font-weight: 700; }
-.guidance-hero #priority-badge { color: var(--color-muted); }
+.guidance-hero .space-description {
+  color: var(--color-text);
+  font-weight: 700;
+}
+.guidance-hero #priority-badge {
+  color: var(--color-muted);
+}
 
 /* 読み上げ全文は音声テスト画面だけに置く。
    通常案内は再生状況と折りたたみ操作を提示。 */
 #waiting-screen .guidance-audio-card,
 #result-screen .guidance-audio-card {
-  padding: .85rem 1rem;
+  padding: 0.85rem 1rem;
   border: 1px solid var(--color-border);
-  border-radius: .85rem;
+  border-radius: var(--radius);
   background: var(--color-surface);
   box-shadow: none;
-  margin-block: .8rem 1.1rem;
+  margin-block: 0.8rem 1.1rem;
 }
-.guidance-audio-heading { align-items: center; }
-.guidance-audio-heading strong { font-size: .94rem; }
-.guidance-audio-mode { font-size: .8rem; font-weight: 500; color: var(--color-muted); }
-.guidance-replay-details { border-top: 1px solid var(--color-border); margin-top: .7rem; padding-top: .55rem; }
-.guidance-replay-details summary { font-size: .85rem; font-weight: 650; color: var(--color-primary); cursor: pointer; }
-.guidance-replay-details .guidance-audio-replay { margin-top: .7rem; }
-.guidance-replay-note { margin: .45rem 0 0; color: var(--color-muted); font-size: .81rem; }
-#waiting-screen .waiting-safety { display: none; }
+.guidance-audio-heading {
+  align-items: center;
+}
+.guidance-audio-heading strong {
+  font-size: 0.94rem;
+}
+.guidance-audio-mode {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--color-muted);
+}
+.guidance-replay-details {
+  border-top: 1px solid var(--color-border);
+  margin-top: 0.7rem;
+  padding-top: 0.55rem;
+}
+.guidance-replay-details summary {
+  font-size: 0.85rem;
+  font-weight: 650;
+  color: var(--color-primary);
+  cursor: pointer;
+}
+.guidance-replay-details .guidance-audio-replay {
+  margin-top: 0.7rem;
+}
+.guidance-replay-note {
+  margin: 0.45rem 0 0;
+  color: var(--color-muted);
+  font-size: 0.81rem;
+}
+#waiting-screen .waiting-safety {
+  display: none;
+}
 
 /* 地図はできるだけ広く表示し、主要ボタンは押し間違えにくい大きさにする。 */
 #result-screen .parking-map-section {
   border: 1px solid var(--color-border);
   background: var(--color-surface);
-  border-radius: 1rem;
-  padding: clamp(.8rem, 2.5vw, 1.25rem);
+  border-radius: var(--radius);
+  padding: clamp(0.8rem, 2.5vw, 1.25rem);
 }
-#result-screen .parking-map { border-radius: .75rem; overflow: hidden; }
-#result-screen .map-legend { font-size: .82rem; gap: .4rem .75rem; }
-#result-screen .result-actions { margin-block: 1.15rem; gap: .65rem; }
-#result-screen .result-actions button { min-height: 3.25rem; }
+#result-screen .parking-map {
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+#result-screen .map-legend {
+  font-size: 0.82rem;
+  gap: 0.4rem 0.75rem;
+}
+#result-screen .result-actions {
+  margin-block: 1.15rem;
+  gap: 0.65rem;
+}
+#result-screen .result-actions button {
+  min-height: 3.25rem;
+}
 #result-screen .parking-arrival-panel {
   background: var(--color-surface);
   border-color: var(--color-border);
-  border-radius: 1rem;
+  border-radius: var(--radius);
 }
-#result-screen #parking-arrival-status { font-weight: 700; }
+#result-screen #parking-arrival-status {
+  font-weight: 700;
+}
 
 /* 停車後に確認する追加設定・注意事項は初期状態で閉じる。 */
-.advanced-settings, .technical-help, .app-about { border-radius: .75rem; }
-.advanced-settings summary, .technical-help summary, .app-about summary { cursor: pointer; }
+.advanced-settings,
+.technical-help,
+.app-about {
+  border-radius: var(--radius);
+}
+.advanced-settings summary,
+.technical-help summary,
+.app-about summary {
+  cursor: pointer;
+}
 .site-footer {
   width: min(100% - 2rem, var(--content-width));
   margin: 2.5rem auto 0;
   border-top: 1px solid var(--color-border);
   padding: 1.5rem 0 2.25rem;
   color: var(--color-muted);
-  font-size: .85rem;
+  font-size: 0.85rem;
 }
-.site-footer > p { margin-bottom: .6rem; }
-.site-footer .app-about { margin-top: .65rem; }
-.site-footer .pwa-panel { margin-top: .85rem; background: transparent; box-shadow: none; }
-#voice-test-screen .safety-note { display: none !important; }
-#voice-test-launch > p.muted { display: none !important; }
+.site-footer > p {
+  margin-bottom: 0.6rem;
+}
+.site-footer .app-about {
+  margin-top: 0.65rem;
+}
+.site-footer .pwa-panel {
+  margin-top: 0.85rem;
+  background: transparent;
+  box-shadow: none;
+}
+#voice-test-screen .safety-note {
+  display: none !important;
+}
+#voice-test-launch > p.muted {
+  display: none !important;
+}
 
 @media (max-width: 650px) {
-  .header-inner { width: min(100% - 1.3rem, var(--content-width)); align-items: flex-start; flex-wrap: wrap; padding-block: .55rem; }
-  .site-name { max-width: 100%; }
-  .display-controls { width: 100%; justify-content: space-between; gap: .3rem; }
-  .display-button { padding-inline: .65rem; flex: 1 1 auto; }
-  .main-content { width: min(100% - 1.3rem, var(--content-width)); }
-  .screen-heading h1 { font-size: clamp(1.4rem, 6vw, 1.9rem); }
+  .header-inner {
+    width: min(100% - 1.3rem, var(--content-width));
+    align-items: flex-start;
+    flex-wrap: wrap;
+    padding-block: 0.55rem;
+  }
+  .site-name {
+    max-width: 100%;
+  }
+  .display-controls {
+    width: 100%;
+    justify-content: space-between;
+    gap: 0.3rem;
+  }
+  .display-button {
+    padding-inline: 0.65rem;
+    flex: 1 1 auto;
+  }
+  .main-content {
+    width: min(100% - 1.3rem, var(--content-width));
+  }
+  .screen-heading h1 {
+    font-size: clamp(1.4rem, 6vw, 1.9rem);
+  }
   #result-screen .result-summary.guidance-hero {
     grid-template-columns: minmax(0, 1fr);
-    gap: .4rem;
-    padding: .95rem 1.15rem;
-    top: .25rem;
+    gap: 0.4rem;
+    padding: 0.95rem 1.15rem;
+    top: 0.25rem;
   }
-  .guidance-hero .result-label { font-size: .86rem; margin-bottom: 0; }
-  .guidance-hero #space-number { font-size: clamp(3.7rem, 16vw, 5.1rem); }
+  .guidance-hero .result-label {
+    font-size: 0.86rem;
+    margin-bottom: 0;
+  }
+  .guidance-hero #space-number {
+    font-size: clamp(3.7rem, 16vw, 5.1rem);
+  }
   .guidance-hero .result-details {
     border-left: 0;
     border-top: 1px solid var(--color-border);
-    padding: .4rem 0 0;
-    font-size: .84rem;
+    padding: 0.4rem 0 0;
+    font-size: 0.84rem;
   }
-  .guidance-hero .result-details p { display: inline; margin-right: .6rem; }
-  .facility-button { min-height: 5.5rem; padding: 1rem .8rem; }
-  .site-footer { width: min(100% - 1.3rem, var(--content-width)); }
+  .guidance-hero .result-details p {
+    display: inline;
+    margin-right: 0.6rem;
+  }
+  .facility-button {
+    min-height: 5.5rem;
+    padding: 1rem 0.8rem;
+  }
+  .site-footer {
+    width: min(100% - 1.3rem, var(--content-width));
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .facility-button { transition: none; }
+  .facility-button {
+    transition: none;
+  }
 }
-
 
 /* 停車検知時は案内番号の直後に、確認操作をはっきり表示する。 */
 #result-screen .parking-arrival-panel.is-confirmed {
@@ -198,60 +254,95 @@ body {
   font-size: clamp(1rem, 3.7vw, 1.15rem);
   font-weight: 750;
 }
-#result-screen .parking-arrival-panel.is-confirmed .parking-arrival-actions button {
+#result-screen
+  .parking-arrival-panel.is-confirmed
+  .parking-arrival-actions
+  button {
   min-height: 3.35rem;
 }
 
 /* 主要な案内を最初の画面内へ。設定や補足はフッターから開く。 */
-.display-menu { position: relative; margin-left: auto; }
-.display-menu > summary { cursor: pointer; padding: .65rem .85rem; border: 1px solid var(--color-border); border-radius: .75rem; font-weight: 650; }
-.display-menu[open] .display-controls { position: absolute; right: 0; top: 100%; width: min(21rem, 88vw); padding: .8rem; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: .8rem; box-shadow: 0 8px 30px #0002; z-index: 30; display: flex; flex-wrap: wrap; }
-.location-settings { margin-block: 1rem; }
-.location-settings summary { cursor: pointer; padding-block: .7rem; }
-.guidance-audio-message { margin: .7rem 0; font-size: clamp(1.05rem, 3.5vw, 1.25rem); font-weight: 650; line-height: 1.7; overflow-wrap: anywhere; }
-.guidance-audio-message:empty { display: none; }
-#waiting-screen .guidance-audio-card { border-left: 4px solid var(--color-primary); }
-body[data-guidance-screen="result"] .header-inner,
-body[data-guidance-screen="waiting"] .header-inner { min-height: 3.5rem; }
-#result-screen > .screen-heading { padding-block: .35rem; margin: 0; }
-#result-screen > .back-button { margin-block: .3rem; }
-#result-screen .screen-heading h1 { font-size: 1.15rem; }
-#result-screen .result-summary.guidance-hero { top: .25rem; margin-bottom: .5rem; }
-#result-screen .guidance-audio-card { margin-block: .5rem; }
-@media(max-width:650px) {
-  .header-inner { flex-wrap: nowrap; align-items: center; }
-  .site-name { font-size: .9rem; }
-  .display-menu > summary { white-space: nowrap; font-size: .85rem; }
-  .display-menu .display-controls { width: min(21rem,88vw); }
+.display-menu {
+  position: relative;
+  margin-left: auto;
 }
-
-/* 状態は短く表示し、写真や補足は開いたときにだけ見せる。 */
-#result-screen #search-status {
-  font-size: clamp(.92rem, 2.6vw, 1rem);
+.display-menu > summary {
+  cursor: pointer;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
   font-weight: 650;
-  line-height: 1.6;
+}
+.display-menu[open] .display-controls {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  width: min(21rem, 88vw);
+  padding: 0.8rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 30px #0002;
+  z-index: 30;
+  display: flex;
+  flex-wrap: wrap;
+}
+.location-settings {
+  margin-block: 1rem;
+}
+.location-settings summary {
+  cursor: pointer;
+  padding-block: 0.7rem;
+}
+.guidance-audio-message {
+  margin: 0.7rem 0;
+  font-size: clamp(1.05rem, 3.5vw, 1.25rem);
+  font-weight: 650;
+  line-height: 1.7;
   overflow-wrap: anywhere;
 }
-.optional-photo-details {
-  margin-block: 1rem;
-  border: 1px solid var(--color-border);
-  border-radius: .85rem;
-  background: var(--color-surface);
+.guidance-audio-message:empty {
+  display: none;
 }
-.optional-photo-details > summary {
-  cursor: pointer;
-  padding: .9rem 1rem;
-  color: var(--color-primary);
-  font-weight: 700;
+#waiting-screen .guidance-audio-card {
+  border-left: 4px solid var(--color-primary);
 }
-.optional-photo-details .camera-card {
-  border: 0;
-  box-shadow: none;
+body[data-guidance-screen="result"] .header-inner,
+body[data-guidance-screen="waiting"] .header-inner {
+  min-height: 3.5rem;
+}
+#result-screen > .screen-heading {
+  padding-block: 0.35rem;
   margin: 0;
 }
+#result-screen > .back-button {
+  margin-block: 0.3rem;
+}
+#result-screen .screen-heading h1 {
+  font-size: 1.15rem;
+}
+#result-screen .result-summary.guidance-hero {
+  top: 0.25rem;
+  margin-bottom: 0.5rem;
+}
+#result-screen .guidance-audio-card {
+  margin-block: 0.5rem;
+}
 @media (max-width: 650px) {
-  #result-screen #search-status { font-size: .94rem; }
-  .optional-photo-details > summary { min-height: 3rem; }
+  .header-inner {
+    flex-wrap: nowrap;
+    align-items: center;
+  }
+  .site-name {
+    font-size: 0.9rem;
+  }
+  .display-menu > summary {
+    white-space: nowrap;
+    font-size: 0.85rem;
+  }
+  .display-menu .display-controls {
+    width: min(21rem, 88vw);
+  }
 }
 
 /* 段階ナビと位置情報カードを主画面に常駐させない。 */
@@ -265,14 +356,14 @@ body[data-guidance-screen="waiting"] .header-inner { min-height: 3.5rem; }
   flex: 1 0 100%;
   width: 100%;
   min-width: 0;
-  margin: .35rem 0 0;
-  padding-top: .45rem;
+  margin: 0.35rem 0 0;
+  padding-top: 0.45rem;
   border-top: 1px solid var(--color-border);
 }
 .display-menu .location-settings > summary {
   cursor: pointer;
-  padding: .55rem .25rem;
-  font-size: .86rem;
+  padding: 0.55rem 0.25rem;
+  font-size: 0.86rem;
   font-weight: 650;
 }
 .display-menu .location-settings:not([open]) .location-panel {
@@ -283,31 +374,34 @@ body[data-guidance-screen="waiting"] .header-inner { min-height: 3.5rem; }
   grid-template-columns: minmax(0, 1fr);
   width: 100%;
   max-width: 100%;
-  margin: .35rem 0 0;
-  padding: .75rem;
+  margin: 0.35rem 0 0;
+  padding: 0.75rem;
   border: 1px solid var(--color-border);
   box-shadow: none;
-  gap: .75rem;
+  gap: 0.75rem;
 }
 .display-menu .location-settings .location-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: .5rem;
+  gap: 0.5rem;
 }
 .display-menu .location-settings .location-actions button {
   max-width: 100%;
 }
 
-/* 更新があるときだけ、最新版の再読み込みを表示設定の隣に出す。 */
+/* 手動更新と設定を並べる。 */
 .header-actions {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: .5rem;
+  gap: 0.5rem;
   min-width: 0;
   margin-left: auto;
 }
-.header-actions .display-menu { margin-left: 0; flex-shrink: 0; }
+.header-actions .display-menu {
+  margin-left: 0;
+  flex-shrink: 0;
+}
 .header-actions .pwa-update-header {
   display: flex;
   align-items: center;
@@ -324,20 +418,316 @@ body[data-guidance-screen="waiting"] .header-inner { min-height: 3.5rem; }
 }
 .header-actions #pwa-update-button {
   min-height: 2.5rem;
-  padding: .55rem .8rem;
-  font-size: .85rem;
+  padding: 0.55rem 0.8rem;
+  font-size: 0.85rem;
   white-space: nowrap;
 }
+
+:root {
+  --radius: 6px;
+  --content-width: 52rem;
+  --color-background: #f1f5f7;
+  --color-text: #142e40;
+  --color-muted: #526776;
+  --color-border: #ced9e1;
+  --color-primary: #00665e;
+  --color-surface-subtle: #f4f7f9;
+}
+html[data-theme="dark"] {
+  --color-primary: #77e1cd;
+  --color-primary-contrast: #10332f;
+}
+.site-header {
+  background: #123248;
+  border: 0;
+  position: relative;
+  z-index: 20;
+}
+.header-inner {
+  min-height: 3.75rem;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  padding-block: 0.5rem;
+}
+.site-name {
+  color: white;
+  font-size: 1.04rem;
+  gap: 0.55rem;
+  white-space: nowrap;
+}
+.parking-symbol {
+  background: #007c70;
+  color: white;
+  border: none;
+  font: bold 23px Arial;
+  width: 32px;
+  height: 32px;
+  border-radius: 5px;
+}
+.header-actions {
+  gap: 0.35rem;
+}
+.header-actions #pwa-update-button,
+.display-menu > summary {
+  color: white;
+  background: transparent;
+  border: 1px solid #75909f;
+  border-radius: 5px;
+  line-height: 1.35;
+  padding: 0.6rem 0.7rem;
+  font-size: 0.85rem;
+}
+.display-menu[open] .display-controls {
+  margin-top: 6px;
+}
+.main-content {
+  padding-top: 0.4rem;
+}
+.screen-heading,
+.screen .screen-heading {
+  padding-block: 0.9rem 0.7rem;
+  margin: 0;
+}
+.screen-heading h1 {
+  font-size: clamp(1.35rem, 4vw, 1.65rem);
+  font-weight: 700;
+  line-height: 1.4;
+  margin: 0;
+}
+.facility-filters {
+  border: 0;
+  background: transparent;
+  margin: 0;
+  padding: 0;
+}
+.search-bar {
+  display: flex;
+  gap: 8px;
+}
+.search-bar input,
+.search-bar button {
+  font: inherit;
+  color: var(--color-text);
+  background: var(--color-surface);
+  min-height: 46px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 5px;
+  padding: 0.5rem 0.75rem;
+}
+.search-bar input {
+  min-width: 0;
+  flex: 1;
+  width: 100%;
+  font-size: max(16px, 1em);
+}
+.search-bar button {
+  font-size: var(--font-size-small);
+  font-weight: 700;
+  cursor: pointer;
+}
+.search-bar button[aria-expanded="true"],
+.filter-actions button[aria-pressed="true"] {
+  background: var(--color-primary);
+  color: var(--color-primary-contrast);
+}
+.filter-grid:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.65rem;
+  margin-top: 0.8rem;
+}
+.filter-field select {
+  min-width: 0;
+  min-height: 44px;
+}
+.filter-footer {
+  flex-direction: row;
+  margin: 0;
+  align-items: center;
+  gap: 0.5rem;
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding: 0.3rem 0;
+}
+.filter-actions {
+  gap: 4px;
+}
+.filter-actions button {
+  background: transparent;
+  border-color: transparent;
+  font-size: 0.88rem;
+  min-height: 42px;
+  color: var(--color-primary);
+}
+.filter-actions button:disabled {
+  color: var(--color-muted);
+  opacity: 0.7;
+}
+.facility-list {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  gap: 0;
+}
+.facility-list:empty,
+.facility-hours:empty {
+  display: none;
+}
+.facility-row {
+  border: 0;
+  border-bottom: 1px solid var(--color-border);
+  border-radius: 0;
+}
+.facility-row:last-child {
+  border: 0;
+}
+.facility-button {
+  min-height: 5.2rem;
+  padding: 1rem;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 0.9rem;
+}
+.facility-button:after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-top: 2px solid var(--color-muted);
+  border-right: 2px solid var(--color-muted);
+  transform: rotate(45deg);
+}
+.facility-button:focus-visible {
+  outline-offset: -3px;
+}
+.facility-meta,
+.facility-distance,
+.facility-hours {
+  line-height: 1.55;
+  font-size: var(--font-size-label);
+  color: var(--color-muted);
+}
+.facility-name {
+  font-size: 1.02rem;
+  line-height: 1.45;
+}
+.facility-availability {
+  gap: 0;
+}
+.facility-button .availability-badge {
+  font-size: 0.86rem;
+  line-height: 1.3;
+  min-height: 1.9rem;
+  min-width: 4rem;
+  border-radius: 4px;
+  border: none;
+}
+.facility-availability small {
+  margin-top: 0.25rem;
+}
+#condition-screen .selected-place {
+  background: none;
+  border: none;
+  padding: 0;
+  margin: 0.3rem 0 0;
+  font-weight: 600;
+  color: var(--color-primary);
+}
+#guide-scope {
+  font-size: var(--font-size-small);
+  color: var(--color-muted);
+  margin: 0 0 1rem;
+}
+.condition-fieldset,
+.voice-settings,
+.waiting-card,
+.proximity-panel,
+.guidance-audio-card,
+.no-space-card {
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  border-radius: var(--radius);
+  padding: 1rem;
+  box-shadow: none;
+}
+.condition-fieldset {
+  padding-top: 0.55rem;
+  margin: 0 0 1.15rem;
+}
+.choice-row {
+  padding: 0.65rem;
+  min-height: 48px;
+  line-height: 1.4;
+}
+.choice-row:has(input:checked) {
+  background: var(--color-surface-subtle);
+}
+.choice-row input[type="radio"] {
+  accent-color: var(--color-primary);
+}
+.extended-space-choice:not(:has(input:checked)) :is(select, small) {
+  display: none;
+}
+.priority-choices .choice-row:first-child small {
+  font-size: var(--font-size-label);
+}
+.primary-button,
+.secondary-button {
+  border-radius: var(--radius);
+  box-shadow: none;
+}
+#result-screen .result-summary.guidance-hero {
+  border: 1px solid var(--color-border);
+  border-top: 5px solid var(--color-primary);
+}
+#result-screen #search-status {
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  font-size: 0.94rem;
+  font-weight: 650;
+}
+#space-number {
+  font-variant-numeric: tabular-nums;
+}
+.site-footer {
+  font-size: 0.9rem;
+}
 @media (max-width: 650px) {
-  /* 更新ボタンが見える場合だけ、設定メニューを同じ行に並べて折り返す。 */
-  .header-inner:has(.pwa-update-header:not([hidden])) {
-    flex-wrap: wrap;
+  .site-name {
+    font-size: 0.94rem;
   }
-  .header-inner:has(.pwa-update-header:not([hidden])) .header-actions {
-    flex-basis: 100%;
+  .header-actions #pwa-update-button,
+  .display-menu > summary {
+    padding: 0.65rem 0.48rem;
+    font-size: 0.8rem;
   }
-  .header-actions #pwa-update-button {
-    padding: .55rem .65rem;
-    font-size: .82rem;
+  .main-content {
+    width: calc(100% - 1.6rem);
   }
+  .facility-button {
+    padding: 0.88rem 0.72rem;
+    gap: 0.54rem;
+  }
+  .facility-name {
+    font-size: 1rem;
+  }
+  .filter-grid:not([hidden]) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .filter-field:last-child {
+    grid-column: 1/-1;
+  }
+  .condition-fieldset {
+    padding-inline: 0.6rem;
+  }
+  .choice-row {
+    padding: 0.6rem 0.48rem;
+    gap: 0.35rem;
+    font-size: 0.93rem;
+  }
+}
+
+#distance-notice {
+  margin: 0 0 0.75rem;
+  color: var(--color-muted);
+  font-size: var(--font-size-small);
 }

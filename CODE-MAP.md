@@ -11,7 +11,6 @@
 | `location-safety.js` | 現在地と運転中の操作制限 |
 | `map-display.js` / `map-display.css` | 駐車場マップの表示 |
 | `facility-operations.js` | 営業時間・休業日の判定 |
-| `camera-view.js` | 施設のカメラ写真の取得・表示 |
 | `user-experience.js` / `user-experience.css` | 案内の優先表示、設定・補足の整理 |
 | `styles.css` / `experience.css` | 基本スタイルと画面の調整 |
 
@@ -50,3 +49,7 @@ node tests/ui-refinement-browser.cjs
 - 未使用の定数・テスト変数を削除。カメラ表示と案内文処理を整形。
 
 確認は静的解析と自動テストです。全コードに問題がないことや、実端末のGPS・Bluetoothでの動作を保証するものではありません。
+
+## 公開範囲（2026年12月11日）
+
+利用者向けの配置図を `parking_user_layouts` から取得します。非公開時には営業時間などの施設情報のみを受け取ります。カメラの全景写真は管理者専用です。公開版は案内先が未設定のときに模擬の空き枠を生成しません。案内中に公開が停止された場合や判定が途切れた場合は案内を停止し、安全な場所に停車して再検索するよう促します。

@@ -55,7 +55,7 @@ test("利用者向け全画面は、操作と状態を短い日本語で示す",
   for (const screen of ["facility", "condition", "waiting", "result", "parked"]) {
     assert.match(html, new RegExp('data-screen="' + screen + '"'));
   }
-  for (const expected of ["行き先を選ぶ", "駐車場の写真を見る", "もう一度探す", "駐車位置を保存しました"]) {
+  for (const expected of ["行き先を選ぶ", "もう一度探す", "駐車位置を保存しました"]) {
     assert.ok(ux.includes(expected), expected);
   }
   const resultText = app.slice(app.indexOf("function updateSearchResultNotice()"),

@@ -828,7 +828,7 @@ test('一覧・検索は同じ抽選を保持し、再抽選は選択施設だ�
   assert.equal(run('getFacilityOccupancy(state.selectedFacility).level'),'full');
   assert.match(nodes.get('#no-space-description').textContent,/参考データ.*満車.*更新/);
   assert.equal(run('JSON.stringify(prepareSpaces(otherFacility).spaces)'),run('before'));
-  const fresh=app();fresh.run("Math.random=()=>.5");
+  const fresh=app();fresh.run("window.PARKING_REMOTE_CONFIG.enabled=false; Math.random=()=>.5");
   assert.equal(fresh.run("getFacilityOccupancy({id:'a'}).level"),'busy');
 });
 
@@ -1513,4 +1513,14 @@ test('リアルタイム共有OFFなら車両検知の誤通知を開始しな�
   run("state.currentScreen='result';state.searchOutcome='found';state.resultLive=false;");
   run("startArrivalCheck({id:'home-test-001'},{uid:'space_001'},false)");
   assert.equal(run("state.arrivalCheck"),null);
+});
+
+test('公開版は監視範囲のない施設や公開停止時に空きを作らない',()=>{
+  const {run,context}=app();
+  assert.equal(run("prepareSpaces({id:'site'}).spaces.length"),0);
+  context.window.PARKING_LAYOUTS.site={facilityId:"site",cameraOnly:true,objects:[
+    {uid:"u",objectType:"parkingSpace",x:1,y:2,status:"available"}
+  ]};
+  assert.equal(run("prepareSpaces({id:'site'}).spaces[0].occupancyStatus"),"unknown");
+  assert.equal(run("selectRecommendedSpace(prepareSpaces({id:'site'}).spaces,'balanced')"),null);
 });

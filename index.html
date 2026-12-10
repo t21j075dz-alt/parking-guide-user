@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#ffffff">
+    <meta name="theme-color" content="#123248">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="駐車場案内">
@@ -15,9 +15,9 @@
       name="description"
       content="空き駐車区画を地図と音声で案内するアプリ"
     >
-    <title>駐車場空き区画案内</title>
+    <title>駐車場案内</title>
     <!-- 利用者画面の共通スタイル。管理画面とは別リポジトリで管理する。 -->
-    <link rel="stylesheet" href="./styles.css?v=20261118-voice-scene-demo-1">
+    <link rel="stylesheet" href="./styles.css?v=20261211-coverage-1">
     <!-- 安全確認 → 施設データ → 同期設定 → レイアウト → 画面制御の順で読み込む。 -->
     <link rel="stylesheet" href="./map-display.css?v=20261029-phase-demo-2">
     <script src="./map-display.js?v=20261014-interaction" defer></script>
@@ -25,7 +25,7 @@
     <script src="./facilities.js?v=20261210-okayama-nikko-1" defer></script>
     <script src="./sync-config.js" defer></script>
     <script src="./parking-layouts.js" defer></script>
-    <script src="./live-status.js?v=20261113-nikko-sync-1" defer></script>
+    <script src="./live-status.js?v=20261211-coverage-1" defer></script>
     <script src="./facility-operations.js?v=20261028-closed-rest-1" defer></script>
     <script src="./speech-readings.js?v=20261210-okayama-nikko-1" defer></script>
     <script src="./voice-guide-scripts.js?v=20261113-bilingual-coverage-1" defer></script>
@@ -33,67 +33,18 @@
   <script src="./voice-continuous-playback.js?v=20261030-voice-no-cutoff-1" defer></script>
   <script src="./voice-audio-cache.js?v=20261030-rpc-manifest-1" defer></script>
   <script src="./voice-test-scenarios.js?v=20261113-bilingual-coverage-1" defer></script>
-  <script src="./app.js?v=20261210-auto-update-2" defer></script>
+  <script src="./app.js?v=20261211-coverage-1" defer></script>
   <script src="./voice-screen-demo.js?v=20261118-voice-scene-demo-1" defer></script>
   <link rel="stylesheet" href="./voice-screen-demo.css?v=20261118-voice-scene-demo-1">
   <link rel="stylesheet" href="./traffic-safety.css?v=20261112-1">
   <script src="./traffic-safety.js?v=20261113-english-1" defer></script>
     <script src="./pwa.js?v=20261210-auto-update-2" defer></script>
-  <link href="./experience.css" rel="stylesheet">
-  <link href="./user-experience.css?v=20261118-header-update-1" rel="stylesheet">
-<script defer src="./camera-view.js?v=20261113-nikko-sync-1"></script>
-  <script defer src="./user-experience.js?v=20261112-no-top-location-1"></script>
+  <link href="./experience.css?v=20261211-coverage-1" rel="stylesheet">
+  <link href="./user-experience.css?v=20261211-coverage-1" rel="stylesheet">
+  <script defer src="./user-experience.js?v=20261211-coverage-1"></script>
 </head>
 
   <body>
-
-    <!-- 起動直後にアプリ名を示し、準備が整ったら通常の施設選択画面に戻す。 -->
-    <div class="launch-screen" id="launch-screen" role="status" aria-live="polite">
-      <div class="launch-content">
-        <div class="launch-mark" aria-hidden="true">
-          <span class="launch-mark-letter">P</span>
-          <span class="launch-mark-lines"><span></span><span></span><span></span></span>
-        </div>
-        <p class="launch-title">駐車場空き区画案内</p>
-        <p class="launch-subtitle">PARKING GUIDE</p>
-        <p class="launch-loading">
-          <span class="launch-spinner" aria-hidden="true"></span>
-          <span>起動しています…</span>
-        </p>
-        
-      </div>
-    </div>
-    <script>
-      // DOMの準備後に最短約1秒で閉じる。通信が遅くても画面をふさぎ続けない。
-      (() => {
-        const splash = document.getElementById("launch-screen");
-        if (!splash) return;
-
-        const startedAt = Date.now();
-        let dismissed = false;
-
-        function closeSplash() {
-          if (dismissed) return;
-          dismissed = true;
-          splash.classList.add("is-leaving");
-          splash.setAttribute("aria-hidden", "true");
-          window.setTimeout(() => splash.remove(), 320);
-        }
-
-        function closeWhenReady() {
-          const remaining = Math.max(0, 1000 - (Date.now() - startedAt));
-          window.setTimeout(closeSplash, remaining);
-        }
-
-        if (document.readyState === "loading") {
-          document.addEventListener("DOMContentLoaded", closeWhenReady, { once: true });
-        } else {
-          closeWhenReady();
-        }
-        // 外部スクリプトの読み込みに時間がかかった場合の上限。
-        window.setTimeout(closeSplash, 3500);
-      })();
-    </script>
 
     <a class="skip-link" href="#main-content">本文へ移動</a>
 
@@ -102,7 +53,7 @@
       <div class="header-inner">
         <a class="site-name" href="#facility" data-go-home aria-label="最初の画面へ戻る">
           <span class="parking-symbol" aria-hidden="true">P</span>
-          <span>駐車場空き区画案内</span>
+          <span>駐車場案内</span>
         </a>
         <div class="header-actions">
           <div id="pwa-update-panel" class="pwa-update pwa-update-header">
@@ -169,12 +120,16 @@
       <section class="screen" id="facility-screen" data-screen="facility" aria-labelledby="facility-title">
         <div class="screen-heading">
           <h1 id="facility-title" tabindex="-1">行き先を選ぶ</h1>
-          <p>目的の店舗を選んでください。</p>
+
         </div>
 
         <form id="facility-filter-form" class="facility-filters" aria-labelledby="filter-title">
-          <h2 id="filter-title">絞り込み</h2>
-          <div class="filter-grid">
+          <label class="sr-only" id="filter-title" for="facility-query">施設名・住所で検索</label>
+          <div class="search-bar">
+            <input type="search" id="facility-query" placeholder="施設名・住所で検索" autocomplete="off">
+            <button type="button" id="toggle-filters" aria-expanded="false" aria-controls="area-filters">絞り込み</button>
+          </div>
+          <div class="filter-grid" id="area-filters" hidden>
             <div class="filter-field">
               <label for="prefecture-filter">都道府県</label>
               <select id="prefecture-filter" name="prefecture">
@@ -193,16 +148,16 @@
             </div>
           </div>
           <div class="filter-footer">
-            <p class="facility-count-line">表示 <strong id="facility-count">0件</strong></p>
+            <p class="facility-count-line"><strong id="facility-count" aria-live="polite">0件</strong></p>
             <div class="filter-actions">
-              <button class="secondary-button" id="sort-distance-button" type="button">距離順に更新</button>
-              <button class="secondary-button" id="reset-filters-button" type="button">条件を解除</button>
+              <button class="secondary-button" id="sort-distance-button" type="button">近い順</button>
+              <button class="secondary-button" id="reset-filters-button" type="button">クリア</button>
             </div>
           </div>
         </form>
 
+        <p id="distance-notice" role="status" hidden></p>
         <p id="facility-empty" class="empty-state" hidden>条件に一致する施設がありません。</p>
-        <p class="availability-key">満：満車 · 混：混雑 · 空：空きあり · 休：休業日 · 閉：開店前・閉店後 · —：未確認</p>
 
         <div id="facility-list" class="facility-list" aria-label="選択できる施設"></div>
       </section>
@@ -225,7 +180,7 @@
           <p id="random-guidance-note" class="random-guidance-note" hidden></p>
         </div>
 
-        <section id="facility-camera" class="camera-card" aria-label="現地の写真"><h2>駐車場のカメラ写真</h2><p>現地の様子を、案内開始前に確認できます。</p><label>カメラ<select aria-label="表示するカメラ"></select></label><img hidden alt="駐車場のカメラ写真"><p role="status" aria-live="polite">現在の写真を確認できません</p><button type="button" class="secondary-button">写真を更新</button></section>
+        <p id="guide-scope" role="status" hidden></p>
         <form id="condition-form">
           <fieldset id="destination-fieldset" class="condition-fieldset destination-fieldset" hidden>
             <legend>目的店舗</legend>
@@ -282,8 +237,8 @@
           </fieldset>
 
           <section class="proximity-panel" aria-labelledby="proximity-title">
-            <h2 id="proximity-title">施設へ近づいたら自動表示</h2>
-            <p>約250m以内で、空き区画を自動検索します。</p>
+            <h2 id="proximity-title">自動案内</h2>
+            <p>施設から約250m以内で空きを探します。</p>
             <p id="proximity-status" class="proximity-status" role="status" aria-live="polite">まだ自動案内を開始していません。</p>
           </section>
 
@@ -315,7 +270,7 @@
               <button class="secondary-button" id="voice-output-test-button" type="button">接続先のテスト音</button>
               <label class="voice-option" for="cloud-voice-enabled">
                 <input type="checkbox" id="cloud-voice-enabled">
-                <span>保存済み部品を組み立てて再生（ない場合は端末音声）</span>
+                <span>保存済みの案内音声を優先</span>
               </label>
               <p class="voice-status">利用できる音声で案内します。接続できないときは端末の音声に切り替えます。</p>
               
@@ -361,7 +316,7 @@
             </fieldset>
 
             <div class="voice-adjustments">
-              <p class="voice-status">英語・中国語・韓国語・スペイン語も、端末で利用できる高品質音声やGoogle音声を優先します。利用可能な声は端末・ブラウザーによって異なります。iPhone（iOS 27）では「設定」→「アクセシビリティ」→「リーダーと読み上げ」で声を追加できます。</p>
+              <p class="voice-status">端末によって選べる音声が異なります。</p>
               <label for="voice-select">読み上げ音声</label>
               <select id="voice-select"><option value="">自動（端末の音声）</option></select>
               <label for="voice-rate">読み上げ速度</label>
@@ -602,10 +557,9 @@
     <footer class="site-footer">
       <p>駐車時は周囲の安全と現地の表示を優先してください。</p>
       <details class="app-about"><summary>ご利用上の注意・アプリについて</summary>
-        <p>営業時間は施設の登録情報です。臨時休業や現地の表示を優先してください。デモの空き状況は実際の情報ではありません。</p>
-        <p>公開写真は5分間隔の静止画で、連続映像ではありません。端末の消音、OSの制限、音声の未導入や通信障害により音声が使えない場合は画面の案内をご確認ください。</p>
-        <p>録画・参考データは現在の空き状況ではありません。更新が途切れた区画は「未確認」とし、空きとして案内しません。実際に駐車できるかは現地の表示をご確認ください。</p>
-        <p>「満」は満車、「混」は混雑、「空」は空きあり、「—」は未確認です。参考データの表示は、現地の空き状況を保証するものではありません。</p>
+        <p>案内の対象はカメラで確認できる区画のみです。営業時間や駐車の可否は現地の表示を優先してください。</p>
+        <p>音声が聞こえない場合は、安全な場所に停車して画面をご確認ください。</p>
+        <p>録画・音声テストは実際の空き状況と異なります。20秒を超えて更新のない区画は案内しません。</p>
       </details>
     </footer>
   </body>

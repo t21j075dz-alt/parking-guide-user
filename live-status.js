@@ -16,6 +16,7 @@ window.ParkingLiveStatus = (() => {
   let activeId = null;
   let onUpdate = null;
   let inFlight = false;
+  const revisions=new Map();
 
   function settings() {
     const config = window.PARKING_REMOTE_CONFIG || {};
@@ -42,14 +43,19 @@ window.ParkingLiveStatus = (() => {
   async function refresh(facilityId) {
     const config = settings();
     if (!facilityId || !config) return snapshot(facilityId);
+    const revision=(revisions.get(facilityId)||0)+1;
+    revisions.set(facilityId,revision);
+    const commit = result => {
+      if (revisions.get(facilityId)===revision) stored.set(facilityId,result);
+      return snapshot(facilityId);
+    };
     const id = encodeURIComponent(facilityId);
     const visibilityUrl = `${config.url}/rest/v1/parking_live_visibility?facility_id=eq.${id}&is_published=eq.true&select=facility_id&limit=1`;
     try {
       const visibility = await requestJson(visibilityUrl, config.key);
       if (!Array.isArray(visibility) || !visibility.length) {
         const result = { published: false, rows: new Map(), error: false };
-        stored.set(facilityId, result);
-        return result;
+        return commit(result);
       }
       const rows = await requestJson(
         `${config.url}/rest/v1/parking_live_status?facility_id=eq.${id}&select=space_uid,status,confidence,source,occupancy_phase,checked_at`,
@@ -61,13 +67,11 @@ window.ParkingLiveStatus = (() => {
         rows: new Map(rows.filter(row => typeof row.space_uid === "string").map(row => [row.space_uid, row])),
         error: false,
       };
-      stored.set(facilityId, result);
-      return result;
+      return commit(result);
     } catch {
       // ネットワーク断でも「過去に空いていた」を根拠に案内しない。
       const result = { published: true, rows: new Map(), error: true };
-      stored.set(facilityId, result);
-      return result;
+      return commit(result);
     }
   }
 
@@ -89,7 +93,7 @@ window.ParkingLiveStatus = (() => {
     return spaces.map((space) => {
       // 管理マップで「カメラ範囲外」とした区画は、過去の録画行が残っていても
       // 必ず未確認にする。空き案内・録画の満空集計へ混ぜない。
-      if(facilityId==="nikko-test-001" && space.sourceObject?.cameraCoverage==="outside"){
+      if(space.sourceObject?.cameraCoverage==="outside" || space.sourceObject?.status==="unavailable"){
         return {...space,occupancyStatus:"unknown",occupancyPhase:null,
           isOccupied:true,isMonitoringTarget:false,liveCheckedAt:null};
       }
@@ -109,7 +113,7 @@ window.ParkingLiveStatus = (() => {
         && (phaseByStatus[status] || []).includes(row?.occupancy_phase)
         && fresh && correctSource ? row.occupancy_phase : null;
       return { ...space, occupancyStatus: status, occupancyPhase: phase,
-        isMonitoringTarget: facilityId === "nikko-test-001" && fresh && correctSource
+        isMonitoringTarget: fresh && correctSource
           && ["available","occupied","blocked","unknown"].includes(row?.status),
         isOccupied: status !== "available", liveCheckedAt: fresh ? row.checked_at : null };
     });
@@ -135,7 +139,7 @@ window.ParkingLiveStatus = (() => {
       inFlight = true;
       try {
         await refresh(facilityId);
-        if (myGeneration === generation && activeId === facilityId) onUpdate(snapshot(facilityId));
+        if (myGeneration === generation && activeId === facilityId) await onUpdate(snapshot(facilityId));
       } finally {
         inFlight = false;
       }

@@ -1,14 +1,14 @@
 {
   "id": "./",
-  "name": "駐車場空き区画案内",
+  "name": "駐車場案内",
   "short_name": "駐車場案内",
   "description": "駐車区画を地図と音声で案内します。利用可能な情報は施設によって異なります。",
   "lang": "ja",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f5f5f3",
-  "theme_color": "#ffffff",
+  "background_color": "#f1f5f7",
+  "theme_color": "#123248",
   "icons": [
     {
       "src": "./icons/icon-192.png",

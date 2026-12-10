@@ -16,12 +16,6 @@
     const source = String(value || "").trim();
     if (!source) return source;
     const en = english();
-    if (kind === "facility-source") {
-      if (/録画|Recorded/i.test(source)) return t("録画", "Recorded");
-      if (/デモ|Demo/i.test(source)) return t("参考情報", "Sample data");
-      if (/登録データ|Saved data/i.test(source)) return t("登録情報", "Saved data");
-      return source;
-    }
     if (kind === "result-status") {
       // 古い画面や保存状態から出た説明も、現在の状況と誤解されない短文に統一する。
       if (/録画YOLO|Recorded YOLO|録画映像を逐次|YOLO replay/i.test(source))
@@ -55,21 +49,6 @@
         return t("参考情報では満車です。再探索すると情報が更新されます。",
           "Sample data shows full occupancy. Try searching again.");
       }
-      return source;
-    }
-    if (kind === "recorded") {
-      if (/通信|connection unavailable|status unavailable/i.test(source))
-        return t("録画を確認できません。現在の空きは未確認です。",
-          "Recording unavailable. Current availability is unknown.");
-      if (/共有停止|sharing is off/i.test(source))
-        return t("録画の更新を待っています。現在の空きは未確認です。",
-          "Waiting for recorded data. Current availability is unknown.");
-      if (/未確認|unavailable|fresh results/i.test(source))
-        return t("録画の情報を確認中です。現在の空きは未確認です。",
-          "Checking recorded data. Current availability is unknown.");
-      if (/連携中|connected/i.test(source))
-        return t("録画データを表示中です。現在の空きではありません。",
-          "Showing recorded data, not current availability.");
       return source;
     }
     if (kind === "pwa") {
@@ -108,24 +87,8 @@
     normalize();
   }
 
-  function tidyFacilities() {
-    const list = $("#facility-list");
-    if (!list) return;
-    list.querySelectorAll(".facility-action small").forEach((node) => {
-      const after = formatStatus(node.textContent, "facility-source");
-      if (after !== node.textContent) node.textContent = after;
-    });
-    list.querySelectorAll(".facility-status").forEach((node) => {
-      // 案内に必要な注意まで非表示にせず、技術的な説明だけ平易にする。
-      if (/YOLO|プロトタイプ|録画実演|研究用として/i.test(node.textContent || "")) {
-        node.textContent = t("参考情報です。現在の空きは現地でご確認ください。",
-          "Sample information. Check current availability on-site.");
-      }
-    });
-  }
-
   function setupAudioCard(card) {
-    // 案内文は常時表示し、聞き直す操作だけを折りたたむ。
+    // 再生状態と聞き直し操作をまとめる。
 
     const replay = card.querySelector(".guidance-audio-replay");
     if (!replay) return;
@@ -161,31 +124,17 @@
   });
   applyHeadings();
 
-  // 写真は確認したいときだけ開く。撮影画像の取得や安全判定は変更しない。
-  const cameraPanel = $("#facility-camera");
-  if (cameraPanel && !cameraPanel.parentElement?.classList.contains("optional-photo-details")) {
-    const details = document.createElement("details");
-    details.className = "optional-photo-details";
-    const summary = document.createElement("summary");
-    summary.textContent = t("駐車場の写真を見る", "View parking photos");
-    cameraPanel.before(details);
-    details.append(summary, cameraPanel);
-  }
-
   const footer = $(".site-footer");
   const controls = $(".display-controls");
   if (controls) {
     const menu = document.createElement("details");
     menu.className = "display-menu";
     const summary = document.createElement("summary");
-    summary.textContent = t("表示設定", "Display settings");
+    summary.textContent = t("設定", "Settings");
     controls.replaceWith(menu);
     menu.append(summary, controls);
   }
-  if (footer) {
-    const key = $(".availability-key");
-    if (key) footer.querySelector(".app-about")?.append(key);
-  }
+
 
   if (footer) {
     const footerIntro = footer.querySelector(":scope > p");
@@ -245,13 +194,21 @@
     result.prepend(hero);
     // 番号の前に音声カードが並ばないよう、結果内の番号直後へ移す。
     const audioCard = $("#result-screen > .guidance-audio-card");
-    if (audioCard) hero.insertAdjacentElement("afterend", audioCard);
+    if (audioCard) {
+      hero.insertAdjacentElement("afterend", audioCard);
+      const empty=$("#no-space-content");
+      const placeAudio=()=>{
+        if(empty && !empty.hidden) empty.append(audioCard);
+        else if(audioCard.parentElement!==result) result.append(audioCard);
+      };
+      if(empty)new MutationObserver(placeAudio).observe(empty,{attributes:true,attributeFilter:["hidden"]});
+    }
     // 停車検知は音声設定より優先し、区画番号の直後に表示する。
     const arrivalPanel = $("#parking-arrival-panel");
     if (arrivalPanel) hero.insertAdjacentElement("afterend", arrivalPanel);
     hero.classList.add("guidance-hero");
     const label = hero.querySelector(".result-label");
-    if (label) label.textContent = t("ご案内する駐車区画", "Your parking space");
+    if (label) label.textContent = t("案内する区画", "Your space");
   }
 
   document.querySelectorAll("#waiting-screen .guidance-audio-card, #result-screen .guidance-audio-card")
@@ -277,12 +234,6 @@
     ["#voice-test-group", "voice-test"],
     ["#pwa-offline-status", "pwa"],
   ].forEach(([selector, kind]) => watchText(selector, kind));
-  const list = $("#facility-list");
-  if (list) {
-    new MutationObserver(tidyFacilities).observe(list, { childList: true, subtree: true });
-    tidyFacilities();
-  }
-
   const screens = [...document.querySelectorAll("[data-screen]")];
   const updateScreen = () => {
     const current = screens.find((screen) => !screen.hidden)?.dataset.screen || "facility";
@@ -297,8 +248,6 @@
   function updateLanguage() {
     document.title = t("駐車場空き区画案内", "Parking Space Guide");
     applyHeadings();
-    const photoSummary = $(".optional-photo-details > summary");
-    if (photoSummary) photoSummary.textContent = t("駐車場の写真を見る", "View parking photos");
     ["#retry-button", "#no-space-retry"].forEach((selector) => {
       const button = $(selector);
       if (button) button.textContent = t("もう一度探す", "Search again");
@@ -315,13 +264,13 @@
       if (summary) summary.textContent = t("ご利用上の注意・アプリについて", "Important information about this app");
     }
     const displaySummary = $(".display-menu > summary");
-    if (displaySummary) displaySummary.textContent = t("表示設定", "Display settings");
+    if (displaySummary) displaySummary.textContent = t("設定", "Settings");
     const locationSummary = $(".location-settings > summary");
     if (locationSummary) locationSummary.textContent = t("位置情報の設定", "Location settings");
     if (title) title.textContent = t("駐車区画のご案内", "Parking guidance");
     if (hero) {
       const label = hero.querySelector(".result-label");
-      if (label) label.textContent = t("ご案内する駐車区画", "Your parking space");
+      if (label) label.textContent = t("案内する区画", "Your space");
     }
     document.querySelectorAll(".guidance-replay-details").forEach((details) => {
       details.querySelector("summary").textContent = t("音声の聞き直し", "Replay guidance");
@@ -335,7 +284,7 @@
       const heading = $("#private-test-location-title");
       if (heading) heading.textContent = t("登録地点", "Saved location");
     }
-    tidyFacilities();
+
   }
   window.addEventListener("parking:languagechange", updateLanguage);
   updateLanguage();

@@ -47,16 +47,17 @@ const fs=require('node:fs'),path=require('node:path'),http=require('node:http');
         hero: await page.locator('#result-screen .result-summary').boundingBox(),
         errors,
       }));
-   assert.equal(await page.locator('#result-content .guidance-audio-message').textContent(),'B-12番へ進んでください。');
+   assert.equal(await page.locator('#result-content .guidance-audio-mode').textContent(),'音声OFF・文章で確認');
    await page.screenshot({path:'/tmp/user-guidance-'+width+'.png'});
    await page.evaluate(()=>{
     document.querySelector('#result-content').hidden=true;
     document.querySelector('#no-space-content').hidden=false;
     publishGuidanceTranscript('空き区画がありません。','音声OFF');
    });
-   assert.equal(await page.locator('#no-space-content .guidance-audio-message').isVisible(),true);
+   assert.equal(await page.locator('#no-space-content .guidance-audio-mode').isVisible(),true);
    await page.evaluate(()=>showScreen('condition'));
-   assert.equal(await page.locator('#result-content .guidance-audio-message').textContent(),'');
+   assert.equal(await page.locator('#result-screen .guidance-audio-mode').isVisible(),false);
+   assert.equal(await page.locator('.guidance-audio-message').count(),0);
    await page.locator('.display-menu > summary').click();
    await page.locator('#theme-button').click();
    assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
