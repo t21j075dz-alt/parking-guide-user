@@ -2127,6 +2127,7 @@ function showScreen(screenName, options = {}) {
   });
 
   state.currentScreen = screenName;
+  if (typeof CustomEvent === "function") window.dispatchEvent?.(new CustomEvent("parking:screenchange", { detail: { screen: screenName } }));
   window.ParkingTrafficSafety?.refresh?.();
   if (["facility", "condition"].includes(screenName)) {
   }

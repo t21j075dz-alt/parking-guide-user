@@ -99,22 +99,22 @@ test('manifestの起動範囲とPNGアイコンがサブディレクトリ配信
   assert.ok(manifest.icons.some((icon) => icon.purpose === 'maskable'));
 });
 
-async function ui({ offline = false, secure = true, waiting = false, standalone = false } = {}) {
+async function ui({ offline = false, secure = true, waiting = false, standalone = false, busy = false } = {}) {
   const nodes = new Map();
   const listeners = {}, swListeners = {};
-  let reloads = 0, posted;
+  let reloads = 0, posted, updates = 0;
   const registration = { active: {}, waiting: waiting ? { postMessage(message) { posted = message; } } : null,
-    addEventListener() {}, async update() {} };
-  const document = { documentElement: { lang: 'ja' }, addEventListener() {},
-    querySelector(selector) { if (!nodes.has(selector)) nodes.set(selector, { hidden: false, textContent: '', addEventListener(type, fn) { this[type] = fn; } }); return nodes.get(selector); } };
+    addEventListener() {}, async update() { updates++; } };
+  const document = { visibilityState: "visible", documentElement: { lang: 'ja' }, addEventListener() {},
+    querySelector(selector) { if (!nodes.has(selector)) nodes.set(selector, { hidden: selector === '#facility-screen' && busy, textContent: '', addEventListener(type, fn) { this[type] = fn; } }); return nodes.get(selector); } };
   const context = vm.createContext({ document, navigator: { onLine: !offline,
-    serviceWorker: { async register() { return registration; }, ready: Promise.resolve(registration), addEventListener(type, fn) { swListeners[type] = fn; } } },
+    serviceWorker: { controller: {}, async register() { return registration; }, ready: Promise.resolve(registration), addEventListener(type, fn) { swListeners[type] = fn; } } },
     window: { isSecureContext: secure, matchMedia() { return { matches: standalone, addEventListener() {} }; },
       addEventListener(type, fn) { listeners[type] = fn; }, location: { reload() { reloads++; } } },
   });
   vm.runInContext(fs.readFileSync(path.join(root, 'pwa.js'), 'utf8'), context);
   await Promise.resolve(); await Promise.resolve();
-  return { nodes, context, document, listeners, swListeners, registration, reloads: () => reloads, posted: () => posted };
+  return { nodes, context, document, listeners, swListeners, registration, reloads: () => reloads, posted: () => posted, updates: () => updates };
 }
 
 test('通信切断・再接続と英語表示を画面に反映する', async () => {
@@ -132,24 +132,40 @@ test('非対応環境はオフライン保存できたと表示しない', async
   assert.match(u.nodes.get('#pwa-install-status').textContent, /保存を利用できません/);
 });
 
-test('更新を検知しても自動再読み込みせず、押した画面だけを一度再読み込みする', async () => {
+test('施設選択画面では新版を自動適用し、一度だけ再読み込みする', async () => {
   const u = await ui({ waiting: true });
-  assert.equal(u.nodes.get('#pwa-update-panel').hidden, false);
-  u.swListeners.controllerchange(); assert.equal(u.reloads(), 0);
-  u.nodes.get('#pwa-update-button').click();
   assert.equal(u.posted().type, 'ACTIVATE_UPDATE');
   u.swListeners.controllerchange(); u.swListeners.controllerchange();
   assert.equal(u.reloads(), 1);
 });
 
-test('更新通知がなくても右上の最新版ボタンを使って更新確認できる', async () => {
-  const u = await ui();
-  const panel = u.nodes.get('#pwa-update-panel');
-  const button = u.nodes.get('#pwa-update-button');
-  assert.equal(panel.hidden, false);
-  assert.match(button.textContent, /最新版を読み込む/);
-  await button.click();
+test('案内中は更新を保留し、施設選択に戻ったら適用する', async () => {
+  const u = await ui({ waiting: true, busy: true });
+  assert.equal(u.posted(), undefined);
+  assert.equal(u.nodes.get('#pwa-update-button').disabled, true);
+  u.nodes.get('#facility-screen').hidden = false;
+  u.listeners['parking:screenchange']();
+  assert.equal(u.posted().type, 'ACTIVATE_UPDATE');
+  u.swListeners.controllerchange();
   assert.equal(u.reloads(), 1);
+});
+
+test('別タブによる切替でも案内中はリロードせず、ホームで一度だけ反映する', async () => {
+  const u = await ui({ busy: true });
+  u.swListeners.controllerchange();
+  assert.equal(u.reloads(), 0);
+  u.nodes.get('#facility-screen').hidden = false;
+  u.listeners['parking:screenchange']();
+  u.listeners['parking:screenchange']();
+  assert.equal(u.reloads(), 1);
+});
+
+test('更新が無い時は自動確認しても再読み込みしない', async () => {
+  const u = await ui();
+  await Promise.resolve(); await Promise.resolve();
+  assert.ok(u.updates() >= 1);
+  assert.equal(u.reloads(), 0);
+  assert.match(u.nodes.get('#pwa-update-button').textContent, /更新を確認/);
 });
 
 test('オフラインのときは最新版の読み込みを行わない', async () => {

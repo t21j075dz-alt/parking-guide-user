@@ -1,5 +1,5 @@
 /*
- * PWAの追加案内と更新操作。施設検索や音声案内には介入しない。
+ * PWAの追加案内と自動更新。案内や駐車位置の表示中は再読み込みしない。
  * iOSの追加はSafariの共有メニューを使う。対応端末だけ追加ボタンを表示する。
  */
 (() => {
@@ -17,6 +17,81 @@
   let installPrompt = null;
   let registration = null;
   let reloadRequested = false;
+  let reloadPending = false;
+  let reloadDone = false;
+  let checking = false;
+  let lastCheck = 0;
+  const CHECK_INTERVAL = 5 * 60 * 1000;
+  const safeToReload = () => document.visibilityState !== "hidden" && document.querySelector("#facility-screen")?.hidden === false && !document.querySelector("#driving-dialog")?.open;
+  function reloadIfSafe() {
+    if (!reloadPending || reloadDone || !safeToReload()) return;
+    reloadDone = true;
+    window.location.reload();
+  }
+  function applyWaitingIfSafe() {
+    if (!registration?.waiting || !safeToReload() || reloadRequested || reloadDone) return false;
+    reloadRequested = true;
+    registration.waiting.postMessage({ type: "ACTIVATE_UPDATE" });
+    render();
+    return true;
+  }
+  // 配信されたHTMLと同梱JS/CSSの内容で版を判定。Service Workerの手動VERSION更新に依存しない。
+  async function deployedFingerprint() {
+    if (!window.crypto?.subtle || !window.fetch || !window.TextEncoder || !window.URL) return null;
+    const root = new window.URL("./", window.location.href);
+    const read = async url => {
+      const response = await window.fetch(url, { cache: "no-store" });
+      if (!response.ok) throw new Error("Update asset unavailable");
+      return response.text();
+    };
+    const html = await read(new window.URL("index.html", root));
+    const urls = [...new Set([...html.matchAll(/(?:src|href)=["\'](\.\/[^"\']+\.(?:js|css|webmanifest)(?:\?[^"\']*)?)["\']/gi)].map(m => new window.URL(m[1], root).href))].sort();
+    if (!urls.length) return null;
+    const parts = await Promise.all(urls.map(async url => [url, await read(url)]));
+    const bytes = new window.TextEncoder().encode(JSON.stringify([html, parts]));
+    const hash = await window.crypto.subtle.digest("SHA-256", bytes);
+    return Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, "0")).join("");
+  }
+  async function checkForUpdate(force = false) {
+    if (!registration || checking || reloadDone || reloadRequested || navigator.onLine === false || document.visibilityState === "hidden") return;
+    if (applyWaitingIfSafe()) return;
+    if (registration.waiting || registration.installing) return;
+    const now = Date.now();
+    if (!force && now - lastCheck < CHECK_INTERVAL) return;
+    lastCheck = now;
+    checking = true;
+    try {
+      await registration.update();
+      if (applyWaitingIfSafe() || registration.waiting || registration.installing) return;
+      const fingerprint = await deployedFingerprint();
+      const active = registration.active?.scriptURL;
+      if (fingerprint && active && new window.URL(active).searchParams.get("build") !== fingerprint) {
+        registration = await navigator.serviceWorker.register(`./service-worker.js?build=${fingerprint}`, {scope:"./", updateViaCache:"none"});
+        watchRegistration();
+        applyWaitingIfSafe();
+      }
+    } catch { /* 通信エラーでは利用中の版を保持する。次回確認で再試行。 */ }
+    finally { checking = false; render(); }
+  }
+  const watchedRegistrations = new WeakSet();
+  const watchedWorkers = new WeakSet();
+  function watchInstalling(worker) {
+    if (!worker || watchedWorkers.has(worker)) return;
+    watchedWorkers.add(worker);
+    worker.addEventListener("statechange", () => {
+      if (worker.state === "redundant" && !registration.active) registrationState = "unavailable";
+      if (worker.state === "installed") applyWaitingIfSafe();
+      render();
+    });
+  }
+  function watchRegistration() {
+    if (!registration) return;
+    if (!watchedRegistrations.has(registration)) {
+      watchedRegistrations.add(registration);
+      registration.addEventListener("updatefound", () => watchInstalling(registration.installing));
+    }
+    watchInstalling(registration.installing);
+  }
   let registrationState = "pending";
   const english = () => document.documentElement.lang === "en";
   const label = (ja, en) => english() ? en : ja;
@@ -48,17 +123,16 @@
       "オフラインです。現在の空き状況は確認できません。保存済みの情報や音声は引き続き利用できます。",
       "You are offline. Current availability cannot be checked. Saved information and audio remain available.",
     );
-    // 新版が未検出でも、ユーザー自身が更新を確認できるよう常時表示する。
     updatePanel.hidden = false;
     updateStatus.textContent = navigator.onLine === false
-      ? label("オフラインのため更新を確認できません。", "You are offline. Updates cannot be checked.")
-      : registration?.waiting
-        ? label("新しいバージョンがあります。停車中に更新してください。", "An update is available. Update while parked.")
-        : label("停車中に操作してください。最新の状態を確認して読み込み直します。", "Use while parked. Check for the latest version and reload.");
-    updateButton.textContent = reloadRequested
+      ? label("オフラインです。保存済みの版を使用しています。", "Offline. Using the saved version.")
+      : reloadRequested || reloadPending || registration?.waiting
+        ? label("新しいバージョンは施設選択画面で自動適用します。", "The new version will apply automatically on the facility screen.")
+        : label("最新版を自動確認しています。", "Updates are checked automatically.");
+    updateButton.textContent = checking
       ? label("確認しています…", "Checking…")
-      : label("最新版を読み込む", "Load latest version");
-    updateButton.disabled = reloadRequested;
+      : label("更新を確認", "Check for updates");
+    updateButton.disabled = checking || reloadRequested || reloadPending || !safeToReload() || navigator.onLine === false;
   }
 
   window.addEventListener("beforeinstallprompt", (event) => {
@@ -84,56 +158,22 @@
     render();
   });
   displayMode.addEventListener?.("change", render);
-  window.addEventListener("online", render);
+  window.addEventListener("online", () => { render(); void checkForUpdate(true); });
   window.addEventListener("offline", render);
   window.addEventListener("parking:languagechange", render);
 
-  updateButton.addEventListener("click", async () => {
-    if (reloadRequested) return;
-    if (navigator.onLine === false) {
-      render();
-      return;
-    }
-    // クリックした画面だけを更新する。既に待機中の新版があれば直ちに適用する。
-    reloadRequested = true;
-    render();
-    if (registration?.waiting) {
-      registration.waiting.postMessage({ type: "ACTIVATE_UPDATE" });
-      return;
-    }
-    try {
-      if (registration) {
-        // 更新通知がまだ出ていない場合も、利用者の操作で最新版を確認する。
-        await registration.update();
-        const installing = registration.installing;
-        if (installing && !["installed", "activated", "redundant"].includes(installing.state)) {
-          // 新しいService Workerのインストールが終わるまで待つ。
-          await Promise.race([
-            new Promise((resolve) => {
-              installing.addEventListener("statechange", () => {
-                if (["installed", "activated", "redundant"].includes(installing.state)) resolve();
-              });
-            }),
-            new Promise((resolve) => window.setTimeout(resolve, 15000)),
-          ]);
-        }
-        if (registration.waiting) {
-          registration.waiting.postMessage({ type: "ACTIVATE_UPDATE" });
-          return; // controllerchangeで最新の画面を一度だけ再読み込みする。
-        }
-      }
-      // 更新版が無い場合も表示を読み込み直す。案内中の操作は利用者が行う。
-      reloadRequested = false;
-      window.location.reload();
-    } catch {
-      reloadRequested = false;
-      render();
-      updateStatus.textContent = label(
-        "更新を確認できませんでした。通信状態をご確認ください。",
-        "Could not check for updates. Check your connection.",
-      );
-    }
+  updateButton.addEventListener("click", () => {
+    if (safeToReload()) void checkForUpdate(true);
   });
+
+  function resume() {
+    render();
+    reloadIfSafe();
+    if (!reloadDone) {
+      applyWaitingIfSafe();
+      void checkForUpdate(true);
+    }
+  }
 
   async function register() {
     if (!("serviceWorker" in navigator) || !window.isSecureContext) {
@@ -141,35 +181,39 @@
       render();
       return;
     }
+    // 別タブで更新されても、案内中の画面では再読み込みを延期する。
+    let hadController = Boolean(navigator.serviceWorker.controller);
     navigator.serviceWorker.addEventListener("controllerchange", () => {
-      if (reloadRequested) {
-        reloadRequested = false;
-        window.location.reload();
-      }
+      const wasControlled = hadController;
+      hadController = true;
+      if (!wasControlled && !reloadRequested) return;
+      reloadRequested = false;
+      reloadPending = true;
+      reloadIfSafe();
+      render();
     });
     try {
-      registration = await navigator.serviceWorker.register("./service-worker.js", {
+      registration = await navigator.serviceWorker.getRegistration?.("./");
+      if (!registration) registration = await navigator.serviceWorker.register("./service-worker.js", {
         scope: "./", updateViaCache: "none",
       });
-      function watchInstalling(worker) {
-        worker?.addEventListener("statechange", () => {
-          if (worker.state === "redundant" && !registration.active) registrationState = "unavailable";
-          render();
-        });
-      }
-      registration.addEventListener("updatefound", () => watchInstalling(registration.installing));
-      // registerが返る前にインストールが始まっていた場合も失敗を確認する。
-      watchInstalling(registration.installing);
+      watchRegistration();
       render();
+      applyWaitingIfSafe();
       await navigator.serviceWorker.ready;
       registrationState = "ready";
       render();
-      // 長く開いた画面でも、復帰時に更新を確認する。更新適用は利用者の操作を待つ。
+      void checkForUpdate(true);
       document.addEventListener("visibilitychange", () => {
-        if (document.visibilityState === "visible" && navigator.onLine !== false) {
-          registration.update().catch(() => {});
-        }
+        if (document.visibilityState === "visible") resume();
       });
+      window.addEventListener("pageshow", resume);
+      window.addEventListener("parking:screenchange", () => {
+        render();
+        reloadIfSafe();
+        if (!reloadDone) applyWaitingIfSafe();
+      });
+      window.setInterval?.(() => { void checkForUpdate(); }, CHECK_INTERVAL);
     } catch {
       registrationState = "unavailable";
       render();
