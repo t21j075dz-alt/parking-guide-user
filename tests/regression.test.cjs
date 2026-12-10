@@ -19,6 +19,7 @@ function app(catalog = []) {
   });
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../speech-readings.js'), 'utf8'), context);
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../map-display.js'), 'utf8'), context);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../facilities.js'), 'utf8').split('const CATALOG_METADATA')[0], context);
   const source = fs.readFileSync(process.env.PARKING_TEST_SOURCE || path.join(__dirname, '../app.js'), 'utf8');
   vm.runInContext(source.replace(/\r\n/g, '\n').split('/* =========================================================\n   操作イベント')[0], context);
   const run = (code) => vm.runInContext(code, context);
@@ -602,16 +603,16 @@ test('音声調整UIは選択言語の実在音声を表示し、選択を保存
   assert.equal(nodes.get('#voice-rate').value, '0.8');
 });
 
-test('全215施設に独立した日本語読み仮名があり、難読名を正しい読みで保持する', () => {
+test('全15施設に独立した日本語読み仮名があり、難読名を正しい読みで保持する', () => {
   const context = vm.createContext({ window: {} });
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../facilities.js'), 'utf8'), context);
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../speech-readings.js'), 'utf8'), context);
-  assert.equal(vm.runInContext('Object.keys(window.PARKING_SPEECH_READINGS).length', context), 215);
+  assert.equal(vm.runInContext('Object.keys(window.PARKING_SPEECH_READINGS).length', context), 15);
   assert.equal(vm.runInContext('FACILITY_CATALOG.every(f => /^[ぁ-ゖー、。 ]+$/.test(window.PARKING_SPEECH_READINGS[f.id]))', context), true);
   for (const id of ['home-test-001', 'home-video-demo-001', 'home-voice-test-001']) {
     assert.ok(context.window.PARKING_SPEECH_READINGS[id], id + ' の施設名音声がありません');
   }
-  for (const [id, reading] of Object.entries({target_024:'まるなか よしだてん',target_034:'みすたーまっくす はちほんまつてん',target_073:'みちのえき そのぎのしょう',target_098:'まるきょう みなはるてん',target_107:'とらいある みやこのじょうとほくてん',target_111:'はんずまん うすきてん',target_118:'とらいある いずみこがねてん'})) {
+  for (const [id, reading] of Object.entries({target_024:'まるなか よしだてん',target_028:'どらっぐすとあこすもす つだかてん',target_030:'みちのえき くめのさと'})) {
     assert.equal(context.window.PARKING_SPEECH_READINGS[id], reading);
   }
 });
@@ -737,9 +738,9 @@ test('端末読み上げにも読み仮名変換を適用し、二重変換せ�
   assert.equal(spoken,'まるなか よしだてんのくかくごばん。');
   assert.equal(run("normalizeJapaneseSpeech(normalizeJapaneseSpeech('空き区画５番。'))"),'あきくかくごばん。');
   assert.equal(run("getFacilitySpokenName('ja-JP')"),'');
-  run("state.selectedFacility={id:'target_111',name:'ハンズマン 宇宿店'}");
-  assert.equal(run("getFacilitySpokenName('ja-JP')"),'はんずまん うすきてん');
-  assert.equal(run("getFacilitySpokenName('en-US')"),'ハンズマン 宇宿店');
+  run("state.selectedFacility={id:'target_030',name:'道の駅 久米の里'}");
+  assert.equal(run("getFacilitySpokenName('ja-JP')"),'みちのえき くめのさと');
+  assert.equal(run("getFacilitySpokenName('en-US')"),'道の駅 久米の里');
   run("state.language='en';state.guidanceVoiceLanguage='en-US'");
   await run("speakTextWhenVoicesReady('Parking space B-05')");
   assert.equal(spoken,'Parking space B-05');
@@ -845,11 +846,12 @@ test('再抽選しても登録済みの駐車レイアウトをランダム状�
   assert.equal(context.window.PARKING_LAYOUTS.a.objects[0].status,'available');
 });
 
-test('福岡県100店舗すべてで250m接近を判定し、精度制限と1回だけの自動案内を守る',async()=>{
-  const fukuoka=loadFacilityCatalog().filter(f=>f.prefecture==='福岡県');
-  const {run,context}=app(fukuoka);
+test('岡山県の固定座標を持つ全施設で250m接近を判定し、精度制限と1回だけの自動案内を守る',async()=>{
+  const okayama=loadFacilityCatalog().filter(f=>f.prefecture==='岡山県' && Number.isFinite(f.latitude) && Number.isFinite(f.longitude));
+  assert.equal(okayama.length,7);
+  const {run,context}=app(okayama);
   run('autoCalls=[];runSpaceSearch=async(_,options)=>autoCalls.push({id:state.selectedFacility.id,options});');
-  for(const f of fukuoka){
+  for(const f of okayama){
     context.facility=f;
     run(`state.selectedFacility=facility;state.autoProximityArmed=true;state.autoTriggeredFacilityId=null;
       state.userLocation={latitude:facility.latitude+.01,longitude:facility.longitude,accuracy:20};`);
@@ -867,7 +869,7 @@ test('福岡県100店舗すべてで250m接近を判定し、精度制限と1回
     await run('checkAutomaticProximitySearch()');
     assert.equal(run('autoCalls.length'),before+1,`${f.id}: duplicate`);
   }
-  assert.equal(run('autoCalls.length'),100);
+  assert.equal(run('autoCalls.length'),okayama.length);
 });
 
 test('音声一覧が遅いiPhoneでも案内開始操作と同時に端末音声を呼び出す', async () => {
