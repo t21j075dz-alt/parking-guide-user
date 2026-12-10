@@ -240,10 +240,12 @@ const STATIC_JA_EN = Object.freeze({
   "ブラウザー版のため、画面を閉じた後やバックグラウンドでの常時取得は行いません。":
     "Because this is a browser app, location is not continuously tracked after the page is closed or while it is suspended in the background.",
   "利用する施設を選択": "Select a facility",
-  "中国地方・九州地方の研究対象施設と、岡山理科大学の実験用駐車場を掲載しています。":
-    "Research facilities in the Chugoku and Kyushu regions and the Okayama University of Science test parking lot are listed.",
+  "岡山県の研究対象施設と道の駅日光の実験用駐車場を掲載しています。":
+    "Research facilities in Okayama and the Nikko recorded experiment are listed.",
   "絞り込み": "Filters",
   "都道府県": "Prefecture",
+  "市町村": "Municipality",
+  "すべての市町村": "All municipalities",
   "カテゴリ": "Category",
   "すべての都道府県": "All prefectures",
   "すべてのカテゴリ": "All categories",
@@ -582,7 +584,7 @@ const state = {
   userLocation: null,
   searchSequence: 0,
   searchRequestId: 0,
-  filters: { prefecture: "", category: "" },
+  filters: { prefecture: "", municipality: "", category: "" },
   sortByDistance: false,
 };
 
@@ -593,6 +595,7 @@ const state = {
 const facilityList = document.querySelector("#facility-list");
 const filterForm = document.querySelector("#facility-filter-form");
 const prefectureFilter = document.querySelector("#prefecture-filter");
+const municipalityFilter = document.querySelector("#municipality-filter");
 const categoryFilter = document.querySelector("#category-filter");
 const resetFiltersButton = document.querySelector("#reset-filters-button");
 const sortDistanceButton = document.querySelector("#sort-distance-button");
@@ -990,10 +993,16 @@ function getDistinctValues(facilities, key) {
 function initializeFilters() {
   setSelectOptions(
     prefectureFilter,
-    getDistinctValues(FACILITIES, "prefecture").map((value) => [value, value]),
+    REGION_PREFECTURES.map((value) => [value, value]),
     ui("すべての都道府県", "All prefectures"),
     state.filters.prefecture,
   );
+  const cities = REGION_MUNICIPALITIES[state.filters.prefecture] || [];
+  if (!cities.includes(state.filters.municipality)) state.filters.municipality = "";
+  if (municipalityFilter) {
+    setSelectOptions(municipalityFilter, cities.map(value => [value, value]), ui("すべての市町村", "All municipalities"), state.filters.municipality);
+    municipalityFilter.disabled = !cities.length;
+  }
   setSelectOptions(
     categoryFilter,
     Object.entries(isEnglish() ? CATEGORY_LABELS_EN : CATEGORY_LABELS),
@@ -1006,7 +1015,7 @@ function initializeFilters() {
 function getFilteredFacilities() {
   return FACILITIES.filter((facility) =>
     Object.entries(state.filters).every(
-      ([key, value]) => !value || facility[key] === value,
+      ([key, value]) => !value || (key === "municipality" ? regionMunicipality(facility) : facility[key]) === value,
     ),
   );
 }
@@ -4741,6 +4750,13 @@ filterForm.addEventListener("submit", (event) => event.preventDefault());
 
 prefectureFilter.addEventListener("change", () => {
   state.filters.prefecture = prefectureFilter.value;
+  state.filters.municipality = "";
+  initializeFilters();
+  renderFacilities();
+});
+
+municipalityFilter?.addEventListener("change", () => {
+  state.filters.municipality = municipalityFilter.value;
   renderFacilities();
 });
 
@@ -4750,7 +4766,7 @@ categoryFilter.addEventListener("change", () => {
 });
 
 resetFiltersButton.addEventListener("click", () => {
-  state.filters = { prefecture: "", category: "" };
+  state.filters = { prefecture: "", municipality: "", category: "" };
   state.sortByDistance = false;
   initializeFilters();
   renderFacilities();

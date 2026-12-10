@@ -4,7 +4,7 @@
  * 利用者が事前生成した音声は、別のCache Storageに本人の操作で保存する。
  * 配信ファイルを変更するときはVERSIONとSHELL_FILESを一緒に更新する。
  */
-const VERSION = "20261118-manual-update-1";
+const VERSION = "20261210-okayama-nikko-1";
 // 同じgithub.io上の管理アプリや別のパスのキャッシュを削除しない。
 const CACHE_PREFIX = `parking-guide-user:${self.registration.scope}:`;
 const CACHE_NAME = `${CACHE_PREFIX}${VERSION}`;
@@ -22,17 +22,17 @@ const SHELL_FILES = [
   "./map-display.css?v=20261029-phase-demo-2",
   "./map-display.js?v=20261014-interaction",
   "./location-safety.js",
-  "./facilities.js?v=20261030-home-experiments-1",
+  "./facilities.js?v=20261210-okayama-nikko-1",
   "./sync-config.js",
   "./parking-layouts.js",
   "./live-status.js?v=20261113-nikko-sync-1",
-  "./speech-readings.js?v=20261030-recorded-voice-standard-1",
+  "./speech-readings.js?v=20261210-okayama-nikko-1",
   "./voice-guide-scripts.js?v=20261113-bilingual-coverage-1",
   "./voice-guide-playback.js?v=20261113-reusable-space-1",
   "./voice-continuous-playback.js?v=20261030-voice-no-cutoff-1",
   "./voice-audio-cache.js?v=20261030-rpc-manifest-1",
   "./voice-test-scenarios.js?v=20261113-bilingual-coverage-1",
-  "./app.js?v=20261118-voice-scene-demo-1",
+  "./app.js?v=20261210-okayama-nikko-1",
   "./voice-screen-demo.js?v=20261118-voice-scene-demo-1",
   "./voice-screen-demo.css?v=20261118-voice-scene-demo-1",
   "./pwa.js?v=20261118-manual-update-1",
