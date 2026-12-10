@@ -2039,6 +2039,7 @@ html[data-theme="dark"] .parking-map.parking-map--layout {
 .voice-status:empty { display: none; }
 .congestion-notice { background: var(--color-warning-soft); color: var(--color-warning); border-radius: var(--radius); padding: 1rem; font-weight: 600; }
 .no-space-card { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius); padding: 1.5rem; }
+#no-space-content[data-stopped="true"] :is(.no-space-advice, .guidance-audio-card, .no-space-symbol) { display: none; }
 .no-space-symbol { display: grid; place-items: center; width: 3rem; height: 3rem; background: var(--color-surface-subtle); color: var(--color-danger); border-radius: 50%; font-size: 1.6rem; }
 .no-space-card h2 { font-size: var(--font-size-heading); margin-block: 1rem; }
 .pass-through { color: var(--color-text); font-weight: 600; line-height: 1.8; }

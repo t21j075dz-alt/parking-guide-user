@@ -55,6 +55,17 @@ const fs=require('node:fs'),path=require('node:path'),http=require('node:http');
     publishGuidanceTranscript('空き区画がありません。','音声OFF');
    });
    assert.equal(await page.locator('#no-space-content .guidance-audio-mode').isVisible(),true);
+   await page.evaluate(()=>{
+    state.selectedFacility = {id:'test'};
+    state.searchOutcome = 'not-found';
+    state.destinationLost = true;
+    updateSearchResultNotice();
+   });
+   assert.equal(await page.locator('#no-space-retry').isVisible(),true);
+   assert.equal(await page.locator('#no-space-content .guidance-audio-mode').isVisible(),false);
+   assert.equal(await page.locator('.no-space-advice').isVisible(),false);
+   await page.evaluate(()=>{state.destinationLost=false;updateSearchResultNotice()});
+   assert.equal(await page.locator('.no-space-advice').isVisible(),true);
    await page.evaluate(()=>showScreen('condition'));
    assert.equal(await page.locator('#result-screen .guidance-audio-mode').isVisible(),false);
    assert.equal(await page.locator('.guidance-audio-message').count(),0);

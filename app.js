@@ -2639,8 +2639,9 @@ function updateSearchResultNotice() {
   const chosenIsUnavailable = (state.resultLive || state.currentLayout?.cameraOnly) && state.recommendedSpace
     && !state.currentSpaces.some(space => space.uid === state.recommendedSpace.uid && !space.isOccupied);
 
+  noSpaceContent.dataset.stopped = String(Boolean(state.destinationLost));
   if (state.destinationLost) {
-    searchStatus.textContent=ui("案内先の情報が更新されました。","Your destination has changed.");
+    searchStatus.textContent=ui("案内先の空き状況を確認できなくなりました。","Availability for your space can no longer be verified.");
     noSpaceContent.hidden=false;
     congestionNotice.hidden=true;
     noSpaceTitle.textContent=ui("案内を停止しました","Guidance stopped");
@@ -4529,7 +4530,7 @@ function updateVoiceAvailability() {
   const supported =
     "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
 
-  [voiceGuideButton, voicePreviewButton, document.querySelector("#no-space-voice")].forEach((button) => {
+  [voiceGuideButton, voicePreviewButton].forEach((button) => {
     if (!button) return;
     button.disabled = !supported;
   });
@@ -4968,7 +4969,6 @@ endGuidanceButton?.addEventListener("click", () => {
   endGuidance();
   if (announce) speakPreparedScript("guidance_ended", {}, { userGesture: true });
 });
-document.querySelector("#no-space-voice")?.addEventListener("click", speakCurrentGuidance);
 document.querySelector("#no-space-retry")?.addEventListener("click", () => {
   state.searchSequence += 1;
   void runSpaceSearch(null, { refreshSimulation: true, fromRetry: true });
