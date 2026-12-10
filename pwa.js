@@ -58,7 +58,7 @@
   async function checkForUpdate(force = false) {
     if (!registration || checking || reloadDone || reloadRequested || navigator.onLine === false || document.visibilityState === "hidden") return;
     if (applyWaitingIfSafe()) return;
-    if (registration.waiting || registration.installing) return;
+    if (reloadPending || registration.waiting || registration.installing) return;
     const now = Date.now();
     if (!force && now - lastCheck < CHECK_INTERVAL) return;
     lastCheck = now;
@@ -174,7 +174,7 @@
     reloadIfSafe();
     if (!reloadDone) {
       applyWaitingIfSafe();
-      void checkForUpdate(true);
+      void checkForUpdate(Date.now() - lastCheck >= 60000);
     }
   }
 

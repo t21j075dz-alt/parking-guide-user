@@ -113,7 +113,7 @@ async function ui({ offline = false, secure = true, waiting = false, standalone 
       addEventListener(type, fn) { listeners[type] = fn; }, location: { reload() { reloads++; } } },
   });
   vm.runInContext(fs.readFileSync(path.join(root, 'pwa.js'), 'utf8'), context);
-  await Promise.resolve(); await Promise.resolve();
+  await new Promise(resolve => setImmediate(resolve));
   return { nodes, context, document, listeners, swListeners, registration, reloads: () => reloads, posted: () => posted, updates: () => updates };
 }
 

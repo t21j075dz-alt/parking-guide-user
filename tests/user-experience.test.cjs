@@ -86,14 +86,14 @@ test("主画面から段階ナビと現在地カードを除外し、必要な�
   assert.match(read("user-experience.css"), /\.progress \{ display: none !important; \}/);
 });
 
-test("最新版を読み込むボタンは常に表示設定の左隣へ配置する", () => {
+test("更新を確認するボタンは常に表示設定の左隣へ配置する", () => {
   const html = read("index.html");
   const header = html.split('<header class="site-header">')[1].split("</header>")[0];
   const update = header.indexOf('id="pwa-update-panel"');
   const settings = header.indexOf('class="display-controls"');
   assert.ok(update >= 0 && settings > update, "更新ボタンを表示設定より前に配置する");
   assert.match(header, /class="pwa-update pwa-update-header"/);
-  assert.match(header, /id="pwa-update-button"[^>]*>最新版を読み込む</);
+  assert.match(header, /id="pwa-update-button"[^>]*>更新を確認</);
   assert.equal((html.match(/id="pwa-update-button"/g) || []).length, 1);
   assert.ok(read("user-experience.css").includes(".header-actions .pwa-update-header"));
 });
