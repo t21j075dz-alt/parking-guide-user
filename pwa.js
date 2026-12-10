@@ -40,7 +40,10 @@
     if (!window.crypto?.subtle || !window.fetch || !window.TextEncoder || !window.URL) return null;
     const root = new window.URL("./", window.location.href);
     const read = async url => {
-      const response = await window.fetch(url, { cache: "no-store" });
+      // 一意の確認用クエリーで現在のService Workerのシェルキャッシュを迂回する。
+      const fresh = new window.URL(url);
+      fresh.searchParams.set("__parking_update", String(Date.now()));
+      const response = await window.fetch(fresh, { cache: "no-store" });
       if (!response.ok) throw new Error("Update asset unavailable");
       return response.text();
     };
