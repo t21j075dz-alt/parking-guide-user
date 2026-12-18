@@ -1564,3 +1564,32 @@ test("録画の案内待機中に新しい空き区画を受信したら一度�
   await tick();
   assert.equal(run("foundCalls"),1);
 });
+
+test('一般施設の満空は再描画で変化せず、利用不可区画を除いて抽選する',()=>{
+  const {run}=app();
+  run(`const f={id:"test-demo",prefecture:"岡山県"};
+    getOperatingStatus=()=>null;
+    Math.random=()=>0;
+    window.PARKING_LAYOUTS[f.id]={facilityId:f.id,objects:Array.from({length:10},(_,i)=>({
+      uid:"s"+i,x:i,y:1,objectType:"parkingSpace",status:i?"unknown":"unavailable"}))}`);
+  assert.equal(run('getFacilityOccupancy(f).level'),'full');
+  assert.equal(run('Math.random=()=>.99; getFacilityOccupancy(f).available'),0);
+  assert.equal(run('demoDraws.clear(); getFacilityOccupancy(f).available'),9);
+  assert.equal(run('prepareSpaces(f).spaces[0].isOccupied'),true);
+  assert.equal(run('getFacilityOccupancy(f).level'),'open');
+  assert.equal(run('Math.random=()=>.4; demoDraws.clear(); getFacilityOccupancy(f).level'),'busy');
+  assert.equal(run('getFacilityOccupancy({id:"demo2",prefecture:"岡山県"}).total'),12);
+});
+test('自宅と栃木は公開中の判定だけを使い、公開停止時は未確認に戻る',()=>{
+  const {run}=app();
+  run(`getOperatingStatus=()=>null;
+    let published=false;
+    window.ParkingLiveStatus={snapshot:()=>({published}),apply:(id,spaces)=>spaces.map(s=>({...s,isMonitoringTarget:true}))};
+    getFacilityLayout=()=>({objects:[{objectType:"parkingSpace",x:1,y:1,uid:"a",status:"available"}]})`);
+  for(const f of [{id:'home-test-001',prefecture:'岡山県'},{id:'nikko-test-001',prefecture:'栃木県',isRecordedExperiment:true},{id:'home-video-demo-001',isRecordedExperiment:true}]){
+    const query='getFacilityOccupancy('+JSON.stringify(f)+')';
+    assert.equal(run('published=true; '+query+'.available'),1);
+    assert.equal(run('published=false; '+query+'.level'),'unknown');
+    assert.equal(run(query+'.simulation'),false);
+  }
+});
