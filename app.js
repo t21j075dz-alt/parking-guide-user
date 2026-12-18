@@ -2643,6 +2643,8 @@ function getOccupancyLabel(occupancy) {
     open:ui("空きあり", "Spaces available"),
     unknown:ui("空き状況未確認", "Availability unknown"),
   }[occupancy.level] || ui("空き状況未確認", "Availability unknown");
+  if (occupancy.level === "unknown" && occupancy.live && occupancy.available > 0)
+    return ui(`空き確認済み ${occupancy.available}区画（未確認あり）`, `${occupancy.available} confirmed free · some unverified`);
   if (["rest", "closed", "unknown"].includes(occupancy.level)) return label;
   const count = ui(`空き${occupancy.available}区画`, `${occupancy.available} spaces free`);
   return occupancy.live ? `${label} · ${count}`
@@ -2693,7 +2695,9 @@ function updateSearchResultNotice() {
     searchStatus.textContent = ui("現在の空き状況を確認できません。",
       "Current availability cannot be checked.");
   } else if (occupancy.level === "unknown") {
-    searchStatus.textContent = ui("空き状況は未確認です。現地の表示をご確認ください。",
+    searchStatus.textContent = occupancy.live && occupancy.available > 0
+      ? ui("空きが確認できた区画のみ案内します。未確認の区画もあります。", "Guidance uses confirmed free spaces only. Some spaces are unverified.")
+      : ui("空き状況は未確認です。現地の表示をご確認ください。",
       "Availability is unknown. Follow on-site signs.");
   } else if (occupancy.level === "rest" || occupancy.level === "closed") {
     searchStatus.textContent = getOccupancyLabel(occupancy);
