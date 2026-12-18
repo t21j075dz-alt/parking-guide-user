@@ -1524,3 +1524,43 @@ test('公開版は監視範囲のない施設や公開停止時に空きを作�
   assert.equal(run("prepareSpaces({id:'site'}).spaces[0].occupancyStatus"),"unknown");
   assert.equal(run("selectRecommendedSpace(prepareSpaces({id:'site'}).spaces,'balanced')"),null);
 });
+
+test("録画の案内待機中に新しい空き区画を受信したら一度だけ案内を開始し、公開停止時は停止する",async()=>{
+  const {run,context}=app();
+  let tick;
+  context.window.ParkingLiveStatus={
+    watch(id,cb){assert.equal(id,"nikko-test-001");tick=cb;},stop(){},
+    snapshot:()=>({published:true,error:false,rows:new Map()})
+  };
+  run(`state.selectedFacility={id:"nikko-test-001",name:"日光",isRecordedExperiment:true};
+    state.currentScreen="result";state.searchOutcome="not-found";state.destinationLost=false;
+    state.requestedSpaceType="standard";state.selectedPriority="balanced";state.voiceEnabled=false;
+    state.currentLayout={cameraOnly:true};state.recommendedSpace=null;
+    let testSpaces=[],testLive=false,foundCalls=0;
+    prepareSpaces=()=>({spaces:testSpaces,layout:{cameraOnly:true},isLive:testLive,isSimulation:false,entrance:null});
+    refreshActiveMap=async()=>{};renderParkingMap=()=>{};renderFacilities=()=>{};
+    updateSearchResultNotice=()=>{};updateParkingArrivalPanel=()=>{};
+    showFoundGuidance=()=>{foundCalls++;state.searchOutcome="found";};
+    beginLiveUpdates(state.selectedFacility,{excludedSpaceUid:"excluded"});`);
+  await tick();
+  assert.equal(run("foundCalls"),0);
+  run(`testLive=true;testSpaces=[
+    {uid:"unknown",id:"1",spaceType:"standard",occupancyStatus:"unknown",isOccupied:true,isMonitoringTarget:true},
+    {uid:"excluded",id:"2",spaceType:"standard",occupancyStatus:"available",isOccupied:false,isMonitoringTarget:true},
+    {uid:"outside",id:"3",spaceType:"standard",occupancyStatus:"available",isOccupied:false,isMonitoringTarget:false},
+    {uid:"free",id:"4",spaceType:"standard",occupancyStatus:"available",isOccupied:false,isMonitoringTarget:true}
+  ];`);
+  await tick();
+  assert.equal(run("state.recommendedSpace.uid"),"free");
+  assert.equal(run("state.arrivalCheck.seenAvailable"),true);
+  assert.equal(run("foundCalls"),1);
+  await tick();
+  assert.equal(run("foundCalls"),1);
+  run("testLive=false");
+  await tick();
+  assert.equal(run("state.recommendedSpace"),null);
+  assert.equal(run("state.destinationLost"),true);
+  run("testLive=true");
+  await tick();
+  assert.equal(run("foundCalls"),1);
+});

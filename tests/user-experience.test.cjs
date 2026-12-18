@@ -40,7 +40,8 @@ test("区画番号は既存の要素を再利用し、音声台本全文は画�
 test("録画映像を現在の空き状況と誤認させない", () => {
   const js = read("user-experience.js");
   assert.match(js, /録画の結果です。現在の空き状況は未確認です。/);
-  assert.match(read("app.js"), /録画の結果です。現在の空き状況は未確認です。/);
+  assert.match(read("app.js"), /録画を逐次反映中：空き.*現在の空きではありません/);
+  assert.match(read("app.js"), /録画の判定結果を待っています。現在の空きは未確認です。/);
 });
 
 test("区画の判定や音声再生ロジックはUI専用ファイルに置かない", () => {
@@ -60,7 +61,7 @@ test("利用者向け全画面は、操作と状態を短い日本語で示す",
   }
   const resultText = app.slice(app.indexOf("function updateSearchResultNotice()"),
     app.indexOf("function getFacilitySpokenName(locale)"));
-  assert.match(resultText, /現在の空き状況は未確認です/);
+  assert.match(resultText, /現在の空き(?:状況)?は未確認です/);
   assert.doesNotMatch(resultText, /YOLO|管理者アプリ|公開OFF/);
   assert.match(resultText, /現地の表示/);
 });

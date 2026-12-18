@@ -81,12 +81,13 @@ window.ParkingLiveStatus = (() => {
     // 古い「available」を現在の空きとして使わない。
     // 他の手動運用施設や録画デモの動作は変更しない。
     if (!current.published) {
-      if (facilityId !== "home-test-001" || !settings()) return spaces;
+      if (!["home-test-001","home-video-demo-001","nikko-test-001"].includes(facilityId) || !settings()) return spaces;
       return spaces.map(space => ({
         ...space,
         occupancyStatus: "unknown",
         isOccupied: true,
         liveCheckedAt: null,
+        occupancyPhase:null,isMonitoringTarget:false,
       }));
     }
     const now = Date.now();

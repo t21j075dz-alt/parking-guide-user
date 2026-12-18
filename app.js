@@ -696,7 +696,7 @@ function startArrivalCheck(facility, space, live) {
       && (!facility.isRecordedExperiment || recorded))
     ? { facilityId: facility.id, uid: space.uid, recorded, startedAt: Date.now(),
         occupiedSince: null, hitCount: 0, lastCheckedAt: 0,
-        seenAvailable: false, seenApproach: false,
+        seenAvailable: recorded && space.occupancyStatus==="available" && space.isMonitoringTarget===true, seenApproach: false,
         confirmed: false, announced: false }
     : null;
   updateParkingArrivalPanel();
@@ -1367,12 +1367,16 @@ function renderFacilities() {
       const sampleOnly = isRecordedReplayFacility(facility) ||
         facility.id === VOICE_TEST_FACILITY_ID || occupancy.simulation;
       badge.textContent = sampleOnly ? (facility.isVoiceTest ? ui("テスト","Test") :
-        isRecordedReplayFacility(facility) ? ui("録画","Recorded") : ui("参考","Sample"))
+        isRecordedReplayFacility(facility) ? (occupancy.live&&occupancy.total?ui("録画反映中","Recorded live updates"):ui("録画待ち","Recorded · Waiting")) : ui("参考","Sample"))
         : ({rest:ui("休業","Day off"),closed:ui("時間外","Closed"),full:ui("満車","Full"),
           busy:ui("混雑","Busy"),open:ui("空きあり","Open"),unknown:ui("未確認","Unknown")})[occupancy.level];
       if(sampleOnly)badge.className="availability-badge availability-unknown";
       action.append(badge);
-      if(!sampleOnly && occupancy.live && occupancy.total && occupancy.level!=="unknown"){
+      if(isRecordedReplayFacility(facility)&&occupancy.live&&occupancy.total){
+        const source=document.createElement("small");
+        source.textContent=ui(`録画 空き ${occupancy.available} / ${occupancy.total}`,`Recording: ${occupancy.available} / ${occupancy.total} free`);
+        action.append(source);
+      } else if(!sampleOnly && occupancy.live && occupancy.total && occupancy.level!=="unknown"){
         const source=document.createElement("small");
         source.textContent=ui(`空き ${occupancy.available} / ${occupancy.total}`,`${occupancy.available} of ${occupancy.total} free`);
         action.append(source);
@@ -2202,6 +2206,7 @@ function getFacilityDestinations(facility = state.selectedFacility) {
 function getOperatingStatus(facility=state.selectedFacility, destination=state.selectedDestination) {
   // 音声の試験中に共通マップの店舗営業時間でテストを遮らない。
   if (facility?.id === VOICE_TEST_FACILITY_ID) return { closed: false, preOpening: false, hours: "音声テストはいつでも利用できます" };
+  if(isRecordedReplayFacility(facility))return {closed:false,preOpening:false,hours:ui("録画実演（現在の営業時間とは独立）","Recorded demo (not current opening hours)")};
   const site=getFacilityLayout(facility)?.operations || facility?.operations;
   const siteStatus=window.ParkingOperations?.operating(site);
   if(siteStatus?.closed || !destination?.operations)return siteStatus;
@@ -2535,7 +2540,7 @@ async function refreshActiveMap(facility) {
     }
   }catch{ /* 空き判定の取得失敗は live-status 側で無効にする。 */ }
 }
-function beginLiveUpdates(facility) {
+function beginLiveUpdates(facility,{excludedSpaceUid=null}={}) {
   // 自宅の実地実験中は未公開でも公開状態を定期確認する。
   // 動画実演も公開OFF→ONの切替をユーザー画面に反映する。
   // 現在の自宅駐車場とは別施設なので、録画を実ライブとは表示しない。
@@ -2550,7 +2555,7 @@ function beginLiveUpdates(facility) {
     const current = prepareSpaces(facility);
     if (state.currentLayout?.cameraOnly && current.layout) state.currentLayout=current.layout;
     state.currentSpaces = current.spaces;
-    if (state.currentLayout?.cameraOnly && state.recommendedSpace) {
+    if ((state.currentLayout?.cameraOnly || isRecordedReplayFacility(facility)) && state.recommendedSpace) {
       const target=current.spaces.find(s=>s.uid===state.recommendedSpace.uid);
       if(!target || !current.isLive || ["unknown","blocked","unavailable"].includes(target.occupancyStatus)) {
         cancelSpeech();
@@ -2565,6 +2570,22 @@ function beginLiveUpdates(facility) {
       }
     }
     state.resultLive = current.isLive === true;
+    if (isRecordedReplayFacility(facility) && state.searchOutcome==="not-found"
+        && !state.destinationLost && !state.recommendedSpace && current.isLive===true) {
+      const candidates=current.spaces.filter(s=>s.uid!==excludedSpaceUid && s.isMonitoringTarget===true && s.occupancyStatus==="available");
+      const next=selectRecommendedSpace(candidates,state.selectedPriority,state.requestedSpaceType,false);
+      if(next){
+        cancelSpeech();
+        state.currentLayout=current.layout;
+        state.resultSimulation=current.isSimulation;
+        state.guideEntrance=current.entrance;
+        state.recommendedSpace=next;
+        startArrivalCheck(facility,next,true);
+        showFoundGuidance(facility,current,state.selectedPriority,{
+          autoTriggered:state.lastSearchWasAuto,fromRetry:state.lastSearchWasRetry});
+        return;
+      }
+    }
     if (state.recommendedSpace && state.currentLayout) {
       renderParkingMap(state.currentSpaces, state.recommendedSpace, state.currentLayout);
     }
@@ -2597,7 +2618,7 @@ function getFacilityOccupancy(facility) {
   const prepared = prepareSpaces(facility);
   // 道の駅日光は全駐車場マップを保持する一方、録画カメラの画角に
   // 入った区画だけを集計。画角外や古い判定は件数の分母にも含めない。
-  const observed = facility?.id === NIKKO_REPLAY_FACILITY_ID
+  const observed = isRecordedReplayFacility(facility)
     ? prepared.spaces.filter(space=>space.isMonitoringTarget===true)
     : prepared.spaces;
   return { ...summarizeOccupancy(observed, prepared.isSimulation, prepared.isLive),
@@ -2609,7 +2630,10 @@ function getFacilityOccupancy(facility) {
 function getOccupancyLabel(occupancy) {
   // 未確認を「満車」や「空きあり」と同一視しない。
   if (occupancy.videoDemo || occupancy.recordedExperiment)
-    return ui("録画の情報（現在の空きは未確認）", "Recorded data (current availability unknown)");
+    return occupancy.live && occupancy.total
+      ? ui(`録画の判定反映中：空き${occupancy.available}／${occupancy.total}区画（実際の空きではありません）`,
+           `Recorded updates: ${occupancy.available}/${occupancy.total} free in footage (not live availability)`)
+      : ui("録画の判定待ち（現在の空きは未確認）", "Waiting for recorded results (not live availability)");
   if (occupancy.voiceTest)
     return ui("音声確認用（現在の空きは未確認）", "Voice preview (not current availability)");
   const label = {
@@ -2658,8 +2682,10 @@ function updateSearchResultNotice() {
     searchStatus.textContent = ui("案内先の状況が変わりました。停車後に空き状況を更新してください。",
       "The space has changed. Stop safely and refresh availability.");
   } else if (recorded) {
-    searchStatus.textContent = ui("録画の結果です。現在の空き状況は未確認です。",
-      "Recorded results. Current availability is unknown.");
+    searchStatus.textContent = occupancy.live&&occupancy.total
+      ? ui(`録画を逐次反映中：空き ${occupancy.available}／${occupancy.total}区画（現在の空きではありません）`,
+           `Recorded updates: ${occupancy.available}/${occupancy.total} free in footage (not current availability)`)
+      : ui("録画の判定結果を待っています。現在の空きは未確認です。","Waiting for recorded results, not current availability.");
   } else if (voicePreview) {
     searchStatus.textContent = ui("音声案内の確認用です。実際の空き状況ではありません。",
       "Voice guidance preview. These are not real-time spaces.");
@@ -2698,12 +2724,12 @@ function updateSearchResultNotice() {
              "Not yet open. Follow on-site parking access signs.")
         : ui("営業時間外です。別の施設をご利用ください。",
              "The facility is closed. Please choose another."))
+    : recorded
+      ? ui("録画判定を更新しています。案内できる空き区画が確認されると案内を開始します。現在の空き状況とは異なります。",
+           "Waiting for an available space in the recorded results. This is not current availability.")
     : isOperating && (liveNotPublished || liveError)
       ? ui("最新の空き状況がわかりません。時間をおいて再度お試しください。",
            "Current availability is unavailable. Please try again later.")
-    : recorded
-      ? ui("過去の録画からは、現在の空き状況を確認できません。",
-           "Recorded footage cannot confirm current availability.")
     : occupancy.level === "full"
       ? (state.resultSimulation
         ? ui("参考データでは満車です。更新すると内容が変わる場合があります。",
@@ -2738,6 +2764,52 @@ function getNoSpaceGuidanceMessage(locale = getGuidanceSpeechLocale()) {
     "es-ES": "No se encontró una plaza adecuada. No espere en la vía pública. Compruebe su entorno, continúe de forma segura y utilice otro aparcamiento.",
   };
   return messages[locale] ?? messages["en-US"];
+}
+
+function showFoundGuidance(facility,prepared,priority,{autoTriggered=false,fromRetry=false}={}) {
+  spaceNumber.textContent = state.recommendedSpace.id;
+  priorityBadge.textContent = (!state.resultLive && RANDOM_GUIDANCE_FACILITY_IDS.has(facility.id))
+    ? `${getSpaceTypeLabel(state.requestedSpaceType)} / ${ui("ランダム", "Random")}`
+    : `${getSpaceTypeLabel(state.requestedSpaceType)} / ${getPriorityLabel(priority)}`;
+
+  if (prepared.isSimulation) {
+    spaceDescription.textContent = ui(
+      `入口まで約${Math.round(state.recommendedSpace.entranceDistanceMeters)}m · 参考`,
+      `About ${Math.round(state.recommendedSpace.entranceDistanceMeters)} m to entrance · sample`,
+    );
+  } else if (!prepared.entrance) {
+    spaceDescription.textContent = ui("入口までの距離を表示できません。", "Distance to the entrance is unavailable.");
+  } else if (Number.isFinite(state.recommendedSpace.entranceDistanceMeters)) {
+    spaceDescription.textContent = ui(
+      `${prepared.entrance.name || "建物入口"}まで約${Math.round(state.recommendedSpace.entranceDistanceMeters)}m`,
+      `About ${Math.round(state.recommendedSpace.entranceDistanceMeters)} m to ${prepared.entrance.name || "entrance"}`,
+    );
+  } else {
+    spaceDescription.textContent = ui("区画の位置をもとに案内しています。", "Guidance uses the space location.");
+  }
+
+  updatedTime.textContent = new Intl.DateTimeFormat(isEnglish() ? "en-US" : "ja-JP", {
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(new Date());
+
+  renderParkingMap(prepared.spaces, state.recommendedSpace, prepared.layout);
+  resultContent.hidden = false;
+  state.searchOutcome = "found";
+  updateSearchResultNotice();
+  renderFacilities();
+  updateParkingArrivalPanel();
+  state.lastSearchWasAuto = autoTriggered;
+  state.lastSearchWasRetry = fromRetry;
+
+  if (!state.voiceEnabled) {
+    const script = ["ja-JP","en-US","en-GB"].includes(getGuidanceSpeechLocale()) ? parkingScript() : null;
+    publishGuidanceTranscript(script?.text || getCurrentGuidanceMessage(),
+      ui("音声案内OFF・文章で確認", "Voice off – read guidance"));
+  } else {
+    speakCurrentGuidance();
+  }
+
 }
 
 /** 空き区画検索を実行する。 */
@@ -2801,9 +2873,9 @@ async function runSpaceSearch(priorityOverride = null, options = {}) {
       state.guideEntrance = prepared.entrance;
       const useRandomGuidance = !state.resultLive && RANDOM_GUIDANCE_FACILITY_IDS.has(facility.id);
       // 「ほかの車だった」区画は、この再探索で同じ番号を二度案内しない。
-      const searchCandidates = excludedSpaceUid
-        ? prepared.spaces.filter(space => space.uid !== excludedSpaceUid)
-        : prepared.spaces;
+      const searchCandidates = prepared.spaces.filter(space =>
+        space.uid !== excludedSpaceUid && (!isRecordedReplayFacility(facility)
+          || (prepared.isLive && space.isMonitoringTarget===true && space.occupancyStatus==="available")));
       state.recommendedSpace = selectRecommendedSpace(
         searchCandidates,
         priority,
@@ -2818,61 +2890,20 @@ async function runSpaceSearch(priorityOverride = null, options = {}) {
         state.lastSearchWasRetry = fromRetry;
         updateSearchResultNotice();
         renderFacilities();
-        beginLiveUpdates(facility);
+        beginLiveUpdates(facility,{excludedSpaceUid});
         updateParkingArrivalPanel();
         if (!state.voiceEnabled) {
           const script = ["ja-JP","en-US","en-GB"].includes(getGuidanceSpeechLocale()) ? parkingScript() : null;
           publishGuidanceTranscript(script?.text || getCurrentGuidanceMessage(),
             ui("音声案内OFF・文章で確認", "Voice off – read guidance"));
         }
-        if (state.voiceEnabled) speakCurrentGuidance();
+        if (state.voiceEnabled && !isRecordedReplayFacility(facility)) speakCurrentGuidance();
         resolve({ facility: facility.name, spaceId: null, priority, spaceType: state.requestedSpaceType });
         return;
       }
 
-      spaceNumber.textContent = state.recommendedSpace.id;
-      priorityBadge.textContent = (!state.resultLive && RANDOM_GUIDANCE_FACILITY_IDS.has(facility.id))
-        ? `${getSpaceTypeLabel(state.requestedSpaceType)} / ${ui("ランダム", "Random")}`
-        : `${getSpaceTypeLabel(state.requestedSpaceType)} / ${getPriorityLabel(priority)}`;
-
-      if (prepared.isSimulation) {
-        spaceDescription.textContent = ui(
-          `入口まで約${Math.round(state.recommendedSpace.entranceDistanceMeters)}m · 参考`,
-          `About ${Math.round(state.recommendedSpace.entranceDistanceMeters)} m to entrance · sample`,
-        );
-      } else if (!prepared.entrance) {
-        spaceDescription.textContent = ui("入口までの距離を表示できません。", "Distance to the entrance is unavailable.");
-      } else if (Number.isFinite(state.recommendedSpace.entranceDistanceMeters)) {
-        spaceDescription.textContent = ui(
-          `${prepared.entrance.name || "建物入口"}まで約${Math.round(state.recommendedSpace.entranceDistanceMeters)}m`,
-          `About ${Math.round(state.recommendedSpace.entranceDistanceMeters)} m to ${prepared.entrance.name || "entrance"}`,
-        );
-      } else {
-        spaceDescription.textContent = ui("区画の位置をもとに案内しています。", "Guidance uses the space location.");
-      }
-
-      updatedTime.textContent = new Intl.DateTimeFormat(isEnglish() ? "en-US" : "ja-JP", {
-        hour: "2-digit",
-        minute: "2-digit",
-      }).format(new Date());
-
-      renderParkingMap(prepared.spaces, state.recommendedSpace, prepared.layout);
-      resultContent.hidden = false;
-      state.searchOutcome = "found";
-      updateSearchResultNotice();
-      renderFacilities();
-      beginLiveUpdates(facility);
-      updateParkingArrivalPanel();
-      state.lastSearchWasAuto = autoTriggered;
-      state.lastSearchWasRetry = fromRetry;
-
-      if (!state.voiceEnabled) {
-        const script = ["ja-JP","en-US","en-GB"].includes(getGuidanceSpeechLocale()) ? parkingScript() : null;
-        publishGuidanceTranscript(script?.text || getCurrentGuidanceMessage(),
-          ui("音声案内OFF・文章で確認", "Voice off – read guidance"));
-      } else {
-        speakCurrentGuidance();
-      }
+      showFoundGuidance(facility,prepared,priority,{autoTriggered,fromRetry});
+      beginLiveUpdates(facility,{excludedSpaceUid});
 
       resolve({
         facility: facility.name,
@@ -4016,6 +4047,7 @@ function startScript() {
 function parkingScript() {
   const locale = getGuidanceSpeechLocale();
   if (state.searchOutcome === "not-found") {
+    if (isRecordedReplayFacility(state.selectedFacility)) return null;
     const level = getFacilityOccupancy(state.selectedFacility).level;
     if (level === "rest" || level === "closed")
       return makePreparedScript(level === "rest" ? "rest" : "closed_unknown", {
@@ -4137,6 +4169,17 @@ function getParkingGuidanceMessage(locale = getGuidanceSpeechLocale(), options =
   const specialNotice = state.selectedFacility?.id === VOICE_TEST_FACILITY_ID
     ? (voiceTestWarnings[locale] || voiceTestWarnings["en-US"]) : "";
   if (state.searchOutcome === "not-found" && !options.space) {
+    if (isRecordedReplayFacility(state.selectedFacility)) {
+      const waiting={
+        "ja-JP":"録画の判定結果を待っています。案内できる空き区画が確認されると案内します。",
+        "en-US":"Waiting for recorded results. Guidance will begin when a suitable space is confirmed.",
+        "en-GB":"Waiting for recorded results. Guidance will begin when a suitable space is confirmed.",
+        "zh-CN":"正在等待录像检测结果。确认合适的空车位后将开始引导。",
+        "ko-KR":"녹화 영상의 판정 결과를 기다리고 있습니다. 빈 주차 공간이 확인되면 안내를 시작합니다.",
+        "es-ES":"Esperando los resultados de la grabación. La guía comenzará cuando se confirme una plaza disponible."
+      };
+      return waiting[locale] || waiting["en-US"];
+    }
     const full = summarizeOccupancy(state.currentSpaces, state.resultSimulation).level === "full";
     const fullMessages = {"ja-JP":"とうろくでーたでは、まんしゃです。", "en-US":"The saved data shows a full parking lot. ", "en-GB":"The saved data shows a full car park. ", "zh-CN":"已保存的数据显示停车场已满。", "ko-KR":"저장된 데이터상 주차장이 만차입니다. ", "es-ES":"Los datos guardados indican que el aparcamiento está lleno. "};
     return specialNotice + (full ? fullMessages[locale] ?? fullMessages["en-US"] : "") + getNoSpaceGuidanceMessage(locale);
@@ -5039,6 +5082,19 @@ if (!restoredParking) showScreen("facility", { addHistory: false, moveFocus: fal
 
 // 営業時間の境界を越えた一覧を、操作なしでも更新する。
 setInterval(() => { if (state.currentScreen === "facility") renderFacilities(); }, 60000);
+let facilityLiveRefreshBusy=false;
+async function refreshFacilityLiveCards(){
+  if(facilityLiveRefreshBusy||document.hidden||state.currentScreen!=="facility"||!window.ParkingLiveStatus)return;
+  facilityLiveRefreshBusy=true;
+  try{
+    await Promise.all(["home-test-001",VIDEO_REPLAY_FACILITY_ID,NIKKO_REPLAY_FACILITY_ID]
+      .filter(id=>FACILITIES.some(f=>f.id===id))
+      .map(id=>window.ParkingLiveStatus.refresh(id)));
+    if(state.currentScreen==="facility")renderFacilities();
+  }finally{facilityLiveRefreshBusy=false;}
+}
+setInterval(()=>{void refreshFacilityLiveCards();},3000);
+
 
 // 待機・案内中の時刻変化も確認する。
 setInterval(announceClosingTimeIfNeeded,30000);
