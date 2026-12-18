@@ -4,7 +4,7 @@
  * 利用者が事前生成した音声は、別のCache Storageに本人の操作で保存する。
  * 配信ファイルを変更するときはVERSIONとSHELL_FILESを一緒に更新する。
  */
-const VERSION = "20261218-sensor-status" + (self.location ? ":" + (new URL(self.location.href).searchParams.get("build") || "default") : "");
+const VERSION = "20261218-ui-polish" + (self.location ? ":" + (new URL(self.location.href).searchParams.get("build") || "default") : "");
 // 同じgithub.io上の管理アプリや別のパスのキャッシュを削除しない。
 const CACHE_PREFIX = `parking-guide-user:${self.registration.scope}:`;
 const CACHE_NAME = `${CACHE_PREFIX}${VERSION}`;
@@ -12,7 +12,7 @@ const SHELL_FILES = [
   "./",
   "./index.html",
   "./experience.css?v=20261211-coverage-2",
-  "./user-experience.css?v=20261211-coverage-2",
+  "./user-experience.css?v=20261218-ui-polish",
   "./traffic-safety.css?v=20261112-1",
   "./traffic-safety.js?v=20261113-english-1",
   "./user-experience.js?v=20261211-coverage-2",
@@ -31,7 +31,7 @@ const SHELL_FILES = [
   "./voice-continuous-playback.js?v=20261030-voice-no-cutoff-1",
   "./voice-audio-cache.js?v=20261030-rpc-manifest-1",
   "./voice-test-scenarios.js?v=20261113-bilingual-coverage-1",
-  "./app.js?v=20261218-sensor-status",
+  "./app.js?v=20261218-ui-polish",
   "./voice-screen-demo.js?v=20261118-voice-scene-demo-1",
   "./voice-screen-demo.css?v=20261118-voice-scene-demo-1",
   "./pwa.js?v=20261210-auto-update-2",

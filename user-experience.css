@@ -731,3 +731,41 @@ html[data-theme="dark"] {
   color: var(--color-muted);
   font-size: var(--font-size-small);
 }
+
+/* 検索と案内の最終表示：日本語・英語・拡大文字で折り返せることを優先。 */
+.facility-main,.facility-action,.facility-availability {min-width:0;}
+.facility-name,.facility-meta,.facility-status,.facility-availability small {overflow-wrap:anywhere;}
+.facility-availability {max-width:11rem;align-items:flex-end;text-align:right;}
+.facility-button .availability-badge {max-width:100%;min-width:0;white-space:normal;text-align:center;}
+.facility-button .availability-partial {background:var(--color-surface-subtle);color:var(--color-text);border:1px solid var(--color-border-strong);}
+.facility-availability small {line-height:1.4;white-space:normal;text-align:right;}
+.facility-button .facility-main {display:grid;gap:0.2rem;}
+:where(.main-content,.display-menu) :is(button,a,summary,input,select):focus-visible {outline:3px solid var(--color-primary);outline-offset:2px;}
+.site-header :is(button,summary,a):focus-visible {outline:2px solid #9be5d7;outline-offset:3px;}
+.choice-row:focus-within {outline:2px solid var(--color-primary);outline-offset:-2px;}
+#result-screen .result-actions button {white-space:normal;line-height:1.35;}
+@media(max-width:480px){
+  .facility-button {grid-template-columns:minmax(0,1fr) minmax(4rem,34%) 8px;gap:.5rem;align-items:center;min-height:5.25rem;}
+  .facility-availability {max-width:none;}
+  .facility-availability small {font-size:.75rem;}
+  .facility-button .availability-badge {font-size:.78rem;padding:.35rem .45rem;}
+  .header-inner {gap:.45rem;padding-block:.65rem;}
+  .header-actions #pwa-update-button,.display-menu > summary {min-height:42px;display:flex;align-items:center;}
+}
+@media(max-width:360px){
+  .facility-button {grid-template-columns:minmax(0,1fr) minmax(3rem,31%);gap:.45rem;}
+  .facility-button:after {display:none;}
+  .search-bar {gap:5px;}
+  .search-bar button {padding-inline:.55rem;white-space:nowrap;}
+}
+/* 横持ちや文字拡大時に固定カードが画面を覆わない。 */
+@media(max-height:520px),(max-width:650px) and (orientation:landscape){
+  #result-screen .result-summary.guidance-hero {position:static;}
+}
+html[data-font-size="large"] #result-screen .result-summary.guidance-hero {position:static;}
+html[data-font-size="large"] .facility-button {grid-template-columns:minmax(0,1fr) minmax(0,36%);}
+html[data-font-size="large"] .facility-button:after {display:none;}
+@media(prefers-reduced-motion:reduce){
+  .facility-button,.primary-button,.secondary-button {transition:none!important;}
+}
+.map-object--parkingSpace:has(> .shared-photo-marking)::before {display:none!important;}

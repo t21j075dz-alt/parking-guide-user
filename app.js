@@ -1369,12 +1369,18 @@ function renderFacilities() {
       badge.textContent = sampleOnly ? (facility.isVoiceTest ? ui("テスト","Test") :
         isRecordedReplayFacility(facility) ? (occupancy.live&&occupancy.total?ui("録画反映中","Recorded live updates"):ui("録画待ち","Recorded · Waiting")) : ui("参考","Sample"))
         : ({rest:ui("休業","Day off"),closed:ui("時間外","Closed"),full:ui("満車","Full"),
-          busy:ui("混雑","Busy"),open:ui("空きあり","Open"),unknown:ui("未確認","Unknown")})[occupancy.level];
+          busy:ui("混雑","Busy"),open:ui("空きあり","Available"),unknown:ui("未確認","Unknown")})[occupancy.level];
       if(sampleOnly)badge.className="availability-badge availability-unknown";
+      const partlyVerified = !sampleOnly && occupancy.live && occupancy.level === "unknown" && occupancy.available > 0;
+      if(partlyVerified){badge.textContent=ui("一部確認済み","Partly verified");badge.classList.add("availability-partial");}
       action.append(badge);
       if(isRecordedReplayFacility(facility)&&occupancy.live&&occupancy.total){
         const source=document.createElement("small");
         source.textContent=ui(`録画 空き ${occupancy.available} / ${occupancy.total}`,`Recording: ${occupancy.available} / ${occupancy.total} free`);
+        action.append(source);
+      } else if(partlyVerified){
+        const source=document.createElement("small");
+        source.textContent=ui(`空き確認済み ${occupancy.available}区画`,`${occupancy.available} confirmed free`);
         action.append(source);
       } else if(!sampleOnly && occupancy.live && occupancy.total && occupancy.level!=="unknown"){
         const source=document.createElement("small");
