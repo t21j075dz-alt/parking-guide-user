@@ -5,7 +5,7 @@
  * - 公開設定がONの施設だけ読み取る。
  * - 20秒以上更新のない値は「確認できない」にする。
  * - 通信に失敗しても古いデータを空きとして使わない。
- * - 3秒ごとに確認する。映像・車両ID・駐車時間は利用者へ送信しない。
+ * - 録画の案内中は1秒、その他は3秒ごとに確認する。映像・車両ID・駐車時間は利用者へ送信しない。
  */
 window.ParkingLiveStatus = (() => {
   const STALE_MS = 20000;
@@ -145,7 +145,7 @@ window.ParkingLiveStatus = (() => {
         inFlight = false;
       }
     };
-    timer = setInterval(() => { void tick(); }, POLL_MS);
+    timer = setInterval(() => { void tick(); }, ["home-video-demo-001","nikko-test-001"].includes(facilityId) ? 1000 : POLL_MS);
   }
 
   window.addEventListener("pageshow", () => {

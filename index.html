@@ -25,7 +25,7 @@
     <script src="./facilities.js?v=20261210-okayama-nikko-1" defer></script>
     <script src="./sync-config.js" defer></script>
     <script src="./parking-layouts.js" defer></script>
-    <script src="./live-status.js?v=20261218-sensor-status" defer></script>
+    <script src="./live-status.js?v=20261221-replay" defer></script>
     <script src="./facility-operations.js?v=20261028-closed-rest-1" defer></script>
     <script src="./speech-readings.js?v=20261210-okayama-nikko-1" defer></script>
     <script src="./voice-guide-scripts.js?v=20261113-bilingual-coverage-1" defer></script>
@@ -33,7 +33,7 @@
   <script src="./voice-continuous-playback.js?v=20261030-voice-no-cutoff-1" defer></script>
   <script src="./voice-audio-cache.js?v=20261030-rpc-manifest-1" defer></script>
   <script src="./voice-test-scenarios.js?v=20261113-bilingual-coverage-1" defer></script>
-  <script src="./app.js?v=20261218-occupancy" defer></script>
+  <script src="./app.js?v=20261221-replay" defer></script>
   <script src="./voice-screen-demo.js?v=20261118-voice-scene-demo-1" defer></script>
   <link rel="stylesheet" href="./voice-screen-demo.css?v=20261118-voice-scene-demo-1">
   <link rel="stylesheet" href="./traffic-safety.css?v=20261112-1">
@@ -430,6 +430,11 @@
           <button class="secondary-button guidance-audio-replay" type="button">安全な場所で案内を聞き直す</button>
         </section>
         <p id="congestion-notice" class="congestion-notice" role="status" hidden></p>
+        <details id="replay-breakdown" hidden style="margin:12px 0;padding:12px;border:1px solid currentColor;border-radius:12px;line-height:1.65">
+          <summary id="replay-totals" style="cursor:pointer;font-weight:700"></summary>
+          <div id="replay-groups" style="overflow-wrap:anywhere"></div>
+          <small id="replay-stamp"></small>
+        </details>
         <section id="no-space-content" class="no-space-card" hidden aria-labelledby="no-space-title">
           <span class="no-space-symbol" aria-hidden="true">—</span>
           <h2 id="no-space-title">空き区画が見つかりませんでした</h2>

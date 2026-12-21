@@ -2599,9 +2599,13 @@ function beginLiveUpdates(facility,{excludedSpaceUid=null}={}) {
   if ((!state.resultLive && facility.id !== PRIVATE_TEST_FACILITY_ID
        && !isRecordedReplayFacility(facility))
       || !window.ParkingLiveStatus) return;
+  let nextMapRefresh = 0;
   window.ParkingLiveStatus.watch(facility.id, async () => {
     const searchId=state.searchRequestId;
-    if (state.currentLayout?.cameraOnly) await refreshActiveMap(facility);
+    if (state.currentLayout?.cameraOnly && Date.now() >= nextMapRefresh) {
+      nextMapRefresh = Date.now() + (isRecordedReplayFacility(facility) ? 10000 : 0);
+      await refreshActiveMap(facility);
+    }
     if(searchId!==state.searchRequestId)return;
     if (state.currentScreen !== "result" || state.selectedFacility !== facility) return;
     const current = prepareSpaces(facility);
@@ -2704,6 +2708,40 @@ function getOccupancyLabel(occupancy) {
     : ui(`登録情報：${label}（現在の空きは未確認）`,
          `Saved information: ${label} (current availability unknown)`);
 }
+function renderReplayBreakdown(recorded, occupancy) {
+  const panel = document.querySelector("#replay-breakdown");
+  const advice = document.querySelector("#no-space-content .no-space-advice");
+  const symbol = document.querySelector("#no-space-content .no-space-symbol");
+  if (advice) advice.hidden = recorded;
+  if (symbol) symbol.hidden = recorded;
+  const spaces = recorded && occupancy.live && occupancy.total
+    ? state.currentSpaces.filter(s => s.isMonitoringTarget && s.occupancyStatus !== "unavailable") : [];
+  panel.hidden = !spaces.length;
+  const list = document.querySelector("#replay-groups");
+  list.replaceChildren();
+  if (!spaces.length) return;
+  const groups = new Map();
+  const counts = [];
+  for (const s of spaces) {
+    const label = s.occupancyStatus === "available" && !s.isOccupied ? ui("空き","Free")
+      : s.occupancyStatus === "occupied" ? (s.occupancyPhase === "parking_in" ? ui("入庫中","Entering")
+        : s.occupancyPhase === "exiting" ? ui("出庫中","Leaving") : ui("駐車中","Parked"))
+      : s.occupancyStatus === "blocked" ? ui("利用不可","Blocked") : ui("未確認","Unverified");
+    if (!groups.has(label)) groups.set(label, []);
+    groups.get(label).push(s.id);
+  }
+  for (const [label,ids] of groups) {
+    counts.push(label+" "+ids.length);
+    const line = document.createElement("p");
+    line.textContent = label+"　"+ids.join(isEnglish() ? ", " : "、");
+    list.append(line);
+  }
+  document.querySelector("#replay-totals").textContent = counts.join("　");
+  const time = Math.max(...spaces.map(s => Date.parse(s.liveCheckedAt) || 0));
+  document.querySelector("#replay-stamp").textContent = time
+    ? ui("最終受信データの判定時刻 ","Last detection ")+new Date(time).toLocaleTimeString(isEnglish()?"en-GB":"ja-JP") : "";
+}
+
 function updateSearchResultNotice() {
   if (!state.searchOutcome) return;
   const occupancy = { ...getFacilityOccupancy(state.selectedFacility),
@@ -2718,6 +2756,7 @@ function updateSearchResultNotice() {
   const chosenIsUnavailable = (state.resultLive || state.currentLayout?.cameraOnly) && state.recommendedSpace
     && !state.currentSpaces.some(space => space.uid === state.recommendedSpace.uid && !space.isOccupied);
 
+  renderReplayBreakdown(recorded,occupancy);
   noSpaceContent.dataset.stopped = String(Boolean(state.destinationLost));
   if (state.destinationLost) {
     searchStatus.textContent=ui("案内先の空き状況を確認できなくなりました。","Availability for your space can no longer be verified.");
@@ -2770,6 +2809,21 @@ function updateSearchResultNotice() {
     : ui(`参考情報では残り${occupancy.available}区画です。現地でご確認ください。`,
          `Sample information shows ${occupancy.available} free spaces. Check on-site.`);
   noSpaceContent.hidden = state.searchOutcome !== "not-found";
+  if (recorded && isOperating && state.searchOutcome === "not-found") {
+    const error = window.ParkingLiveStatus?.snapshot(state.selectedFacility.id)?.error;
+    const waiting = !occupancy.live || !occupancy.total;
+    noSpaceTitle.textContent = error ? ui("録画データの取得に失敗しました","Could not load recording data")
+      : waiting ? ui("録画の更新待ち","Waiting for recorded results")
+      : occupancy.available ? ui("指定条件に合う空きがありません","No matching space")
+      : occupancy.unknown ? ui("空き区画を確認中です","Checking for free spaces")
+      : ui("録画内の対象区画は満車です","All monitored spaces in the recording are occupied");
+    noSpaceDescription.textContent = waiting || error
+      ? ui("最新の判定を自動で再取得します。","Retrying automatically.")
+      : occupancy.available
+        ? ui("区画の種類や検索条件を確認してください。","Check the requested space type and search criteria.")
+        : ui("条件に合う空きが確認でき次第、自動で案内します。","Guidance will start when a matching space is available.");
+    return;
+  }
   if (noSpaceTitle) noSpaceTitle.textContent = (isOperating && (liveNotPublished || liveError))
     || (recorded && occupancy.level !== "full") || occupancy.level === "unknown"
       ? ui("空き状況を確認できません", "Availability unavailable")

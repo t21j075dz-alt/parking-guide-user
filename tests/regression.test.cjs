@@ -1593,3 +1593,57 @@ test('自宅と栃木は公開中の判定だけを使い、公開停止時は�
     assert.equal(run(query+'.simulation'),false);
   }
 });
+
+test("日光の録画で空きゼロと未確認、満車、条件不一致、通信断を区別する",()=>{
+  const {run,nodes,context}=app();
+  context.window.ParkingLiveStatus={snapshot:()=>({published:true,error:false})};
+  run(`state.selectedFacility={id:"nikko-test-001",name:"日光",isRecordedExperiment:true};
+    state.searchOutcome="not-found";state.resultLive=true;state.currentLayout={cameraOnly:true};
+    state.currentSpaces=Array.from({length:32},(_,i)=>({uid:"s"+i,id:"A-"+(i+1),
+      isOccupied:true,isMonitoringTarget:true,occupancyStatus:i<23?"occupied":"unknown",
+      occupancyPhase:i===0?"parking_in":i<23?"stopped":"unknown"}));
+    getOperatingStatus=()=>({});
+    prepareSpaces=()=>({spaces:state.currentSpaces,isSimulation:false,isLive:true});
+    updateSearchResultNotice();`);
+  const title=()=>nodes.get("#no-space-title").textContent;
+  assert.match(title(),/確認中/);
+  assert.match(nodes.get("#replay-totals").textContent,/入庫中 1.*駐車中 22.*未確認 9/);
+  assert.equal(nodes.get("#no-space-content .no-space-advice").hidden,true);
+  run('state.currentSpaces.forEach(s=>s.occupancyStatus="occupied");updateSearchResultNotice()');
+  assert.match(title(),/満車/);
+  run('Object.assign(state.currentSpaces[0],{occupancyStatus:"available",isOccupied:false,spaceType:"accessible"});updateSearchResultNotice()');
+  assert.match(title(),/指定条件/);
+  assert.match(nodes.get("#replay-groups").textContent,/空き　A-1/);
+  context.window.ParkingLiveStatus.snapshot=()=>({published:true,error:true});
+  run('state.currentSpaces=[];updateSearchResultNotice()');
+  assert.match(title(),/取得に失敗/);
+  assert.equal(nodes.get("#replay-breakdown").hidden,true);
+});
+
+test("日光の受信結果を区画IDで照合し、他の区画が未確認でも普通車を案内できる",async()=>{
+  const {context,run}=app();
+  context.setInterval=()=>0;
+  context.clearInterval=()=>{};
+  let rows=[];
+  context.fetch=async url=>({ok:true,json:async()=>url.includes("visibility")?[{facility_id:"nikko-test-001"}]:rows});
+  vm.runInContext(fs.readFileSync(path.join(__dirname,"../live-status.js"),"utf8"),context);
+  run(`state.selectedFacility={id:"nikko-test-001",name:"日光",isRecordedExperiment:true};
+    const layoutTest={cameraOnly:true,facilityId:state.selectedFacility.id,objects:[8,9].map(n=>({
+        uid:"space_00"+n,objectType:"parkingSpace",spaceType:"standard",x:478,y:n*50,width:25,height:50,
+        spaceNumber:"00"+n,spaceGroup:"A",status:"unknown"}))};
+    getFacilityLayout=()=>layoutTest;
+    getGuideEntrance=()=>null;`);
+  const snapshot=async()=>{
+    await context.window.ParkingLiveStatus.refresh("nikko-test-001");
+    return run("getFacilityOccupancy(state.selectedFacility)");
+  };
+  rows=[8,9].map(n=>({space_uid:"space_00"+n,status:"unknown",occupancy_phase:"unknown",
+    checked_at:new Date().toISOString(),source:"recorded_video_demo"}));
+  assert.equal((await snapshot()).available,0);
+  Object.assign(rows[0],{status:"available",occupancy_phase:"available"});
+  const counts=await snapshot();
+  assert.deepEqual([counts.available,counts.unknown,counts.total],[1,1,2]);
+  assert.equal(run('selectRecommendedSpace(prepareSpaces(state.selectedFacility).spaces,"near","standard").uid'),"space_008");
+  rows[0].checked_at=new Date(Date.now()-30000).toISOString();
+  assert.equal((await snapshot()).available,0);
+});
